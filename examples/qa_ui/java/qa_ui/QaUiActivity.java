@@ -1235,8 +1235,17 @@ public class QaUiActivity extends Activity {
   }
 
   void transientUi() {
-    for (int i = 0; i < 10; i++) {
-      Toast.makeText(this, "toast " + i, Toast.LENGTH_SHORT).show();
+    // Cancelled, not left to time out: ten live toasts are ~70 pool blocks, and whether their
+    // 2 s ran out before churn and treeRooted (the run's pool peak) depended on how fast the
+    // runtime got there. The board's slow screen build let them expire; the sim, faster, carried
+    // them into treeRooted and filled the pool.
+    Toast[] toasts = new Toast[10];
+    for (int i = 0; i < toasts.length; i++) {
+      toasts[i] = Toast.makeText(this, "toast " + i, Toast.LENGTH_SHORT);
+      toasts[i].show();
+    }
+    for (Toast shown : toasts) {
+      shown.cancel();
     }
     Toast t = Toast.makeText(this, "long", Toast.LENGTH_LONG);
     check("toast duration", t.getDuration() == Toast.LENGTH_LONG);
@@ -1251,7 +1260,9 @@ public class QaUiActivity extends Activity {
             .setAction("undo", v -> action[0]++);
     s.show();
     s.dismiss();
-    Snackbar.make(root, "short", Snackbar.LENGTH_SHORT).show();
+    Snackbar shortBar = Snackbar.make(root, "short", Snackbar.LENGTH_SHORT);
+    shortBar.show();
+    shortBar.dismiss(); // the timeout is treeRooted's churnSnack's to check
     check("snackbars", true);
     Notification n =
         new Notification.Builder(this, "qa")

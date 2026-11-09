@@ -6,6 +6,24 @@ one picks up. Routine handovers go here; a large one gets its own doc under `doc
 here. Keep entries to a few lines; the reasoning goes to [`decisions.md`](decisions.md), the
 ranked list to [`gaps.md`](gaps.md).
 
+## 2026-11-08 — qa_ui's pool in the sim on the W board: a timing gap, not a pool gap
+
+- **Cause:** a temporary `lv_mem_monitor` print beside every `QaUi` line, on the board and in the
+  sim with `--board pico_display2_w`. Used blocks matched one for one (78/78 … 958/958) and bytes
+  ran 1.49–1.57× (inside `HOST_LV_POOL_PERCENT` 160) up to churn. Then the board freed 70 blocks
+  the sim kept: transientUi's ten `LENGTH_SHORT` toasts. They expired during the board's 1.6 s
+  churn screen build; the faster sim carried them into treeRooted, the run's pool peak, and
+  `LV_ASSERT_MALLOC` spun there. The `[sim] OOM: tried 47360 B` lines around it are `garbage()`
+  growing the byte-array arena: the GC answers each one, so they are noise. transientUi now
+  cancels its toasts and its short snackbar (the timeout stays churnSnack's to check). New sim
+  row: qa_ui on pico_display2_w.
+- **Numbers:** LVGL pool peak on pico_display2_w 41,704 → 38,056 B of 48 KB (release); sim W:
+  hung past 64,928 → 58,832 of 78,640; sim testbench_rp2350 62,072 → 54,168. `sim-run.sh
+  --app qa_ui`: four rows PASS (term + the new W row, both shrink modes); the board PASS.
+- **Still open:** a full pool still spins with no log line (`LV_ASSERT_HANDLER while(1)`). Any
+  test that leaves timed UI (toast, snackbar, animation) running into a later section depends on
+  the runtime's speed the same way.
+
 ## 2026-11-08 — the app bar's follow-ups: Toolbar menu, navigation icon, a fragment's Back
 
 - **Landed:** `Toolbar.getMenu()` / `setOnMenuItemClickListener` / `showOverflowMenu` /
@@ -42,7 +60,8 @@ ranked list to [`gaps.md`](gaps.md).
   both modes.
 - **Still open:** the sim with `--board pico_display2_w` still fills the pool at treeRooted's
   Snackbar, with or without the app bar sections, while the board passes: a pool divergence to
-  chase. A full pool is still a silent spin (`LV_ASSERT_HANDLER while(1)`), not a log line.
+  chase (closed the same day, entry above: toasts left to time out). A full pool is still a
+  silent spin (`LV_ASSERT_HANDLER while(1)`), not a log line.
 
 ## 2026-10-31 — the Android-idiom sweep, round two: manifest, DI context, the last spellings
 
