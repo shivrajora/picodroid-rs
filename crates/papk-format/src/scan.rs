@@ -78,8 +78,7 @@ impl core::fmt::Display for StructuralError {
     }
 }
 
-/// Deep-check a class section: parse it and validate every class's link
-/// table against its bytes. A buffer that is not 4-byte aligned — a host
+/// Deep-check a class section: parse it and validate every class. A buffer that is not 4-byte aligned — a host
 /// `Vec<u8>` or `include_bytes!` data, never a flash image — is checked
 /// through an aligned copy when the crate can allocate (`write`).
 fn classes_section_valid(data: &[u8]) -> Result<(), class_link::LinkError> {
@@ -96,8 +95,8 @@ fn classes_section_valid(data: &[u8]) -> Result<(), class_link::LinkError> {
 
 /// Validate that `bytes` is structurally a PAPK: header present, magic and
 /// version match, the manifest section parses to completion, and the
-/// classes section is a valid class section — every class's link table
-/// derives from its class bytes ([`class_link::Link::validate`]). That deep
+/// classes section is a valid class section, every class of it checked
+/// ([`class_link::Linked::validate`]). That deep
 /// check runs here, once per install, embed or boot scan, and the JVM then
 /// trusts the tables. A Ok result does NOT imply any particular manifest key
 /// is present — callers still need [`find_manifest_value`] for that.
@@ -202,6 +201,12 @@ fn validate(bytes: &[u8], deep: bool) -> Result<(), StructuralError> {
         .ok_or(StructuralError::ClassesOutOfBounds)?;
     if clss_end > bytes.len() {
         return Err(StructuralError::ClassesOutOfBounds);
+    }
+    // A device reads the section in place from an aligned file, so an offset
+    // that is not a multiple of 4 is refused there. Say so here too: the
+    // copy `classes_section_valid` makes would hide it from the host.
+    if !clss_start.is_multiple_of(4) {
+        return Err(StructuralError::Classes(class_link::LinkError::Misaligned));
     }
     let classes = &bytes[clss_start..clss_end];
     if deep {
