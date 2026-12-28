@@ -23,6 +23,10 @@ ranked list to [`gaps.md`](gaps.md).
   flash with the whole round in, against c506380c: rp2350 1,601,472 → 1,408,856 B, rp2040
   1,113,748 → 1,018,560 B (accepted); RAM unchanged. 4,320 unit tests, 95/95 sim rows in each
   shrink mode, six class and package fuzz targets clean for 45 s or more each.
+  Hardware: `pdb install` with its deep check and the reject rows on all three boards; https_get,
+  http_get, netdemo and qa_ui on the W board; benchmark, qa_lang and qa_oop on the RP2040. The
+  RP2040's benchmark TOTAL (shrink) is 281,603 ms against 305,261 ± 3 on the last three nights at
+  bf261db5, −7.8 %.
 - **Still open:** TLS-11 (tell upstream **before** pushing: the first commit describes the attack).
   The classes added here stay unshrunk until the next release cut. `sysfmt`'s fuzz finding (a
   Wi-Fi record whose `ssid_len` lost a bit can still pass its CRC when the SSID embeds one) and

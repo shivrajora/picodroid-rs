@@ -642,3 +642,8 @@ bytecode 87,307 B, exception and line tables 46,580, preambles and constants 24,
 Firmware, size lane (release helloworld) against the ratchet of c506380c, the SDK changes of the
 same round included: testbench_rp2350 1,601,472 → 1,408,856 B, testbench_rp2040 1,113,748 →
 1,018,560 B; static RAM unchanged. PAPKs shrink alike: the golden `minimal.papk` 604 → 420 B.
+
+On the bench, benchmark TOTAL (shrink) on testbench_rp2040 is 281,603 ms at 2f100e4a against
+305,259 to 305,264 ms on the three nights before at bf261db5 (−7.8 %). The LVGL bump and the SDK
+changes are between the two trees and code placement moves this board by a few percent on its own,
+so that is not all the format's; the RP2350 was not timed.
