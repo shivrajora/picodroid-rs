@@ -9,18 +9,17 @@ use crate::classfile::{pool_utf8, MAX_POOL_BYTES, POOL_ALIGN};
 use crate::error::LinkError;
 use crate::hash::{name_hash, string_hash};
 use crate::layout::{Link, POOL_REL_WORD, POOL_WORDS_WORD, SUPER_IDX_WORD};
+use crate::linker;
 use crate::section::{
     ClassSection, IndexEntry, DIRECTORY_ENTRY_LEN, INDEX_ENTRY_LEN, LITERAL_LEN, LIT_UTF8,
     MAX_CLASSES, MAX_LITERALS, SECTION_HEADER_LEN,
 };
 
-mod link;
-
-pub use link::unlinked;
+pub use crate::linker::unlinked;
 
 /// A set's `Utf8` pool under construction: each distinct byte string once,
 /// in order of first appearance, entry 0 the empty string.
-struct Pool<'c> {
+pub(crate) struct Pool<'c> {
     bytes: Vec<u8>,
     seen: BTreeMap<&'c [u8], u16>,
 }
@@ -36,7 +35,7 @@ impl<'c> Pool<'c> {
     }
 
     /// The ref of `s`, added if it is new.
-    fn intern(&mut self, s: &'c [u8]) -> Result<u16, LinkError> {
+    pub(crate) fn intern(&mut self, s: &'c [u8]) -> Result<u16, LinkError> {
         if let Some(&r) = self.seen.get(s) {
             return Ok(r);
         }
@@ -182,7 +181,7 @@ fn build_section_impl(classes: &[&[u8]], expected: Option<&[&[u8]]>) -> Result<V
     let mut links: Vec<Vec<u16>> = Vec::with_capacity(n);
     let mut bodies: Vec<Vec<u8>> = Vec::with_capacity(n);
     for class in classes {
-        let (words, body) = link::link(class, &mut interner)?;
+        let (words, body) = linker::link(class, &mut interner)?;
         links.push(words);
         bodies.push(body);
     }

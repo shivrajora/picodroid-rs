@@ -59,6 +59,8 @@ mod validate;
 
 #[cfg(feature = "build")]
 pub mod build;
+#[cfg(feature = "build")]
+mod linker;
 
 #[cfg(all(test, feature = "build"))]
 mod fixture;
