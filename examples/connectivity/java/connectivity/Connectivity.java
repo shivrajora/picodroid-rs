@@ -7,6 +7,7 @@ import picodroid.content.Context;
 import picodroid.content.Intent;
 import picodroid.content.IntentFilter;
 import picodroid.net.ConnectivityManager;
+import picodroid.net.LinkProperties;
 import picodroid.net.Network;
 import picodroid.net.NetworkCapabilities;
 import picodroid.net.NetworkRequest;
@@ -94,6 +95,8 @@ public class Connectivity extends Activity {
             Network active = cm.getActiveNetwork();
             check(network.equals(active), "onAvailable network is not getActiveNetwork");
             check(cm.getNetworkCapabilities(network) != null, "onAvailable without capabilities");
+            LinkProperties link = cm.getLinkProperties(network);
+            check(link != null && link.getLinkAddresses().size() == 1, "a link with no address");
           } else {
             check(!network.equals(lastNetwork), "the returning link reused the lost Network");
             Log.i(TAG, "handle " + network.getNetworkHandle());

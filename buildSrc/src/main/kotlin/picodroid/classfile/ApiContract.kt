@@ -95,8 +95,16 @@ object ApiContract {
         private fun ownRow(owner: String, name: String, desc: String): Boolean =
             MemberKey(owner, name, desc) in members || MemberKey(owner, name, "") in members
 
-        /** The owner, its `@extends` chain, then `java/lang/Object` (every chain ends there, as in `dispatch_native`). */
+        /** Classes whose constructors the contract lists: those rows are all there are. */
+        private val ownConstructors: Set<String> = members.filter { it.name == "<init>" }.mapTo(HashSet()) { it.owner }
+
+        /**
+         * The owner, its `@extends` chain, then `java/lang/Object` (every chain ends there, as in
+         * `dispatch_native`). A constructor is not inherited: `Object.<init>` serves every
+         * descriptor, and through it `new HashMap<>(other)` passed here and copied nothing.
+         */
         private fun chainServes(owner: String, name: String, desc: String): Boolean {
+            if (name == "<init>" && owner in ownConstructors) return ownRow(owner, name, desc)
             var cur: String? = owner
             val seen = HashSet<String>()
             while (cur != null && seen.add(cur)) {
@@ -428,7 +436,13 @@ object ApiContract {
         }
     }
 
-    fun check(app: List<ClassEntry>, contract: Contract, board: BoardExcludes?, hidden: Hidden? = null): Report {
+    fun check(
+        app: List<ClassEntry>,
+        contract: Contract,
+        board: BoardExcludes?,
+        hidden: Hidden? = null,
+        exempt: Set<String> = emptySet(),
+    ): Report {
         val index: Map<String, AppClass> = app.map { readAppClass(it.bytes) }.associateBy { it.name }
 
         /** Transitive supertypes of an app class: through the app index, then the contract's hierarchy. */
@@ -482,7 +496,7 @@ object ApiContract {
 
         for (entry in app) for (r in extract(entry.bytes)) {
             if (r.kind in NON_LOAD_BEARING_KINDS) continue
-            if (r.owner.startsWith("[")) continue
+            if (r.owner.startsWith("[") || r.owner in exempt) continue
             if (board != null && board.excludes(r.owner)) {
                 excluded += Miss(r, "excluded on board ${board.name}", null)
                 continue
@@ -499,6 +513,8 @@ object ApiContract {
                 continue
             }
             when {
+                // The SDK checked against its own contract declares java/… classes itself.
+                isJava && index[owner]?.let { r.kind in CLASS_KINDS || declares(it, r) } == true -> {}
                 isJava && (r.kind in CLASS_KINDS) ->
                     if (!contract.resolvesClass(owner, r.kind)) miss(r, "class not available in pico-jvm")
                 isJava && (r.kind in MEMBER_KINDS) -> {
@@ -559,6 +575,16 @@ object ApiContract {
 
     /** A method an app class below [below] must not declare, because nothing calls it any more. */
     private class RetiredCallback(val below: String, val name: String, val desc: String, val hint: String)
+
+    /**
+     * References of the SDK's own that never resolve at run time: two interfaces nothing casts to
+     * or calls through, and `TemporalAccessor.query`, whose argument no app can make.
+     */
+    val SDK_UNREACHED = setOf(
+        "java/lang/annotation/Annotation",
+        "java/time/temporal/TemporalAmount",
+        "java/time/temporal/TemporalQuery",
+    )
 
     private val RETIRED_CALLBACKS = listOf(
         RetiredCallback(

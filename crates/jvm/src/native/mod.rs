@@ -317,7 +317,7 @@ pub const BUILTIN_SDK_HANDLED: &[(&str, &str, &str)] = &[
 /// arm serves *correctly* — any other overload reaches a wider arm and
 /// mis-serves silently: `new String(char[])` falls through to
 /// `Object.<init>` and yields a non-string, `Integer.parseInt(s, radix)`
-/// ignores the radix, `new ArrayList<>(other)` ignores the source,
+/// ignores the radix, `new HashMap<>(other)` ignores the source,
 /// `StringBuilder.append(char[])` appends nothing.
 pub type BuiltinMethodRow = (&'static str, &'static [&'static str]);
 
@@ -635,8 +635,7 @@ const CHARACTER_METHODS: &[BuiltinMethodRow] = &[
 ];
 
 const ARRAY_LIST_METHODS: &[BuiltinMethodRow] = &[
-    // The copy constructor `<init>(Collection)` ignores its argument.
-    ("<init>", &["()V", "(I)V"]),
+    ("<init>", &["()V", "(I)V", d::Collection__V]),
     (m::add, &[]),
     (m::get, &[]),
     (m::size, &[]),
@@ -1586,7 +1585,7 @@ pub trait NativeMethodHandler {
 /// | `java/lang/Integer`, `Long`, `Float`, `Double`, `Short`, `Byte` | `<init>`, `valueOf`, `parseX`, `toString`, the `xxxValue()` accessors (unconverted — see the compatibility matrix); `equals` (same class and bits), `hashCode()`/`hashCode(x)`, `compareTo`/`compare` (Java's float total order); `Float.floatToIntBits` |
 /// | `java/lang/Boolean` | `<init>`, `valueOf`, `parseBoolean`, `booleanValue`, `toString`, `equals`, `hashCode` (1231/1237), `compare` |
 /// | `java/lang/Character` | `<init>`, `valueOf`, `charValue`, `toString`, `equals`, `hashCode`, `compare`; ASCII `isDigit`/`isLetter`/`toUpperCase`/`toLowerCase` |
-/// | `java/util/ArrayList` | `<init>`, `add`, `get`, `size`, `isEmpty`, `set`, `remove`, `clear`, `contains`, `iterator`, `toArray` (always a fresh `Object[]`) |
+/// | `java/util/ArrayList` | `<init>` (also `(Collection)`, over the builtin collections), `add`, `get`, `size`, `isEmpty`, `set`, `remove`, `clear`, `contains`, `iterator`, `toArray` (always a fresh `Object[]`) |
 /// | `java/util/HashMap` (alias `LinkedHashMap`, hash-ordered) | `<init>`, `put`, `get`, `remove`, `containsKey`, `containsValue`, `size`, `isEmpty`, `clear`, `getOrDefault`, `keySet`, `values`, `entrySet` — the views answer `iterator`/`size` (key and value views also `contains`); `Map$Entry` answers `getKey`/`getValue` |
 /// | `java/util/HashSet` (alias `LinkedHashSet`, hash-ordered) | `<init>`, `add`, `remove`, `contains`, `size`, `isEmpty`, `clear`, `iterator` (the map key-view iterator) |
 /// | `java/util/Iterator` | `hasNext`, `next` |

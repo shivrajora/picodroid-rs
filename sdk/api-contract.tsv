@@ -1098,6 +1098,7 @@ java/time/zone/ZoneRules	toString	()Ljava/lang/String;
 java/util/ArrayList
 java/util/ArrayList	<init>	()V
 java/util/ArrayList	<init>	(I)V
+java/util/ArrayList	<init>	(Ljava/util/Collection;)V
 java/util/ArrayList	add	
 java/util/ArrayList	clear	
 java/util/ArrayList	contains	

@@ -344,6 +344,8 @@ jobs:
       # kotlin-shim (docs/designs/kotlin-roadmap-2026-08.md Session 5). The
       # java/** contract is enforced per app by verifyApiContract, which
       # assemblePapk above runs (android-parity roadmap E3).
+      - name: The SDK against its own java/** contract
+        run: ./gradlew :sdk:verifySdkContract --console=plain
       - name: Kotlin shim contract
         run: ./gradlew :kotlin-shim:contractCheck --console=plain
   sim-smoke:

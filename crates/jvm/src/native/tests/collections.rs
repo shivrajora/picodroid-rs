@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use super::*;
+use alloc::{vec, vec::Vec};
 
 // ── ArrayList / Collections tests ─────────────────────────────────────────
 
@@ -330,4 +331,73 @@ fn arraylist_contains() {
         ),
         Ok(Some(Value::Int(0)))
     );
+}
+
+/// `new ArrayList<>(source)` copied nothing until 2026-12-27: the argument was
+/// ignored, so `LinkProperties.getLinkAddresses()` was always empty and a
+/// scheduled executor's `shutdownNow()` found no task to cancel.
+#[test]
+fn arraylist_copy_constructor_copies_its_source() {
+    let mut objects = ObjectHeap::new();
+    let mut strings = StringTable::new();
+    let new = |objects: &mut ObjectHeap, class| Value::ObjectRef(objects.alloc(class).unwrap());
+    let copy = |objects: &mut ObjectHeap, source| {
+        let list = new(objects, c::java_util_ArrayList);
+        dispatch_list("<init>", d::Collection__V, &[list, source], objects).map(|_| {
+            let Value::ObjectRef(i) = list else {
+                unreachable!()
+            };
+            let Some(Value::Int(buf)) = objects.get_field(i, 0) else {
+                unreachable!()
+            };
+            objects.list_iter(buf as u16).collect::<Vec<_>>()
+        })
+    };
+
+    let source = new(&mut objects, c::java_util_ArrayList);
+    dispatch_list("<init>", "()V", &[source], &mut objects).unwrap();
+    assert_eq!(copy(&mut objects, source), Ok(vec![]));
+    for n in [7, 8, 9] {
+        dispatch_list(m::add, d::Object__Z, &[source, Value::Int(n)], &mut objects).unwrap();
+    }
+    let all = vec![Value::Int(7), Value::Int(8), Value::Int(9)];
+    assert_eq!(copy(&mut objects, source), Ok(all.clone()));
+    // A copy, not a view.
+    dispatch_list(m::clear, "()V", &[source], &mut objects).unwrap();
+    dispatch_list(m::add, d::Object__Z, &[source, Value::Null], &mut objects).unwrap();
+    assert_eq!(copy(&mut objects, source), Ok(vec![Value::Null]));
+
+    // A map's views, and a set (whose elements are its map's keys).
+    let map = new(&mut objects, c::java_util_HashMap);
+    dispatch_map("<init>", "()V", &[map], &mut strings, &mut objects).unwrap();
+    let entry = [map, Value::Int(1), Value::Int(10)];
+    dispatch_map(
+        m::put,
+        d::Object_Object__Object,
+        &entry,
+        &mut strings,
+        &mut objects,
+    )
+    .unwrap();
+    let keys = dispatch_map(m::keySet, d::__Set, &[map], &mut strings, &mut objects);
+    assert_eq!(
+        copy(&mut objects, keys.unwrap().unwrap()),
+        Ok(vec![Value::Int(1)])
+    );
+    let values = dispatch_map(
+        m::values,
+        d::__Collection,
+        &[map],
+        &mut strings,
+        &mut objects,
+    );
+    assert_eq!(
+        copy(&mut objects, values.unwrap().unwrap()),
+        Ok(vec![Value::Int(10)])
+    );
+
+    // Null throws, and so does a source it cannot read.
+    assert!(copy(&mut objects, Value::Null).is_err());
+    let entries = dispatch_map(m::entrySet, d::__Set, &[map], &mut strings, &mut objects);
+    assert!(copy(&mut objects, entries.unwrap().unwrap()).is_err());
 }

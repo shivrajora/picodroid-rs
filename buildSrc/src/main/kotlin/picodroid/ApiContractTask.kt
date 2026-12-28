@@ -7,6 +7,7 @@ import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.Property
+import org.gradle.api.provider.SetProperty
 import org.gradle.api.tasks.Classpath
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputDirectory
@@ -58,6 +59,10 @@ abstract class ApiContractTask : DefaultTask() {
     @get:Input
     abstract val mode: Property<String>
 
+    /** Owners never reported: [ApiContract.SDK_UNREACHED] when the SDK itself is checked. */
+    @get:Input
+    abstract val exemptOwners: SetProperty<String>
+
     @get:OutputFile
     abstract val reportFile: RegularFileProperty
 
@@ -91,7 +96,7 @@ abstract class ApiContractTask : DefaultTask() {
 
         val mode = mode.get()
         val hidden = ApiContract.readHidden(sdkClasses())
-        val report = ApiContract.check(classes, contract, board, hidden)
+        val report = ApiContract.check(classes, contract, board, hidden, exemptOwners.get())
         val text = report.render(mode)
         reportFile.get().asFile.apply { parentFile.mkdirs(); writeText(text) }
         val tagged = "[${project.name}] " + text.trimEnd().replace("\n", "\n[${project.name}] ")

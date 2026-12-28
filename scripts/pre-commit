@@ -594,6 +594,13 @@ stage_api_contract() {
     echo "       For a stale table run ./scripts/gen-api-contract.sh and stage the result."
     return 1
   fi
+  # The same table, turned on the SDK itself: it compiles against the JDK as
+  # the apps do, and a java/** call the runtime does not serve is silent.
+  if ! gradle_lock_run "$REPO_ROOT/gradlew" -p "$REPO_ROOT" :sdk:verifySdkContract --console=plain -q; then
+    echo ""
+    echo "ERROR: sdk/java uses a java/** member pico-jvm does not serve (listed above)."
+    return 1
+  fi
 }
 
 stage_clippy_host_tools() {

@@ -62,3 +62,16 @@ val shrinkMembersStrippedLines by tasks.registering(picodroid.ShrinkMembersTask:
     mapFile.set(shrinkMapFile)
     outputDir.set(layout.buildDirectory.dir("classes-members-stripped-lines/java/main"))
 }
+
+// The SDK's own java/** references against the contract its apps are held to: the SDK compiles
+// against the JDK too, so `new ArrayList<>(collection)` built, and copied nothing on the device
+// until 2026-12-27. scripts/pre-commit and CI run it.
+tasks.register<picodroid.ApiContractTask>("verifySdkContract") {
+    group = "verification"
+    description = "Reject java/… references in the SDK that pico-jvm does not serve"
+    classesDir.set(tasks.named<JavaCompile>("compileJava").flatMap { it.destinationDirectory })
+    contractFile.set(layout.projectDirectory.file("api-contract.tsv"))
+    mode.set("error")
+    exemptOwners.set(picodroid.classfile.ApiContract.SDK_UNREACHED)
+    reportFile.set(layout.buildDirectory.file("reports/sdk-contract.txt"))
+}

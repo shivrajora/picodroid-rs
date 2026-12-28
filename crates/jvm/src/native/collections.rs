@@ -7,7 +7,7 @@ use crate::{
 
 use super::NativeContext;
 use super::INIT;
-use crate::names::{c, mh};
+use crate::names::{c, d, mh};
 
 /// Extract the list buffer index stored in field 0 of an ArrayList receiver.
 fn get_list_buf(objects: &ObjectHeap, args: &[Value]) -> Result<u16, JvmError> {
@@ -33,13 +33,57 @@ fn values_eq(a: Value, b: Value, objects: &ObjectHeap, strings: &StringTable) ->
     crate::object_heap::key_eq(a, b, objects, strings)
 }
 
+/// `new ArrayList<>(source)`: append what `source` iterates to the empty list
+/// `dst`. The builtin collections are read in place; anything else — an entry
+/// view, whose elements are made as they are iterated, or an app's own
+/// `Collection` — is refused rather than copied as empty.
+fn copy_from(ctx: &mut NativeContext<'_>, dst: u16) -> Result<(), JvmError> {
+    let source = match ctx.args.get(1).copied() {
+        Some(Value::ObjectRef(s)) => s,
+        _ => return Err(super::throw_named(ctx, c::java_lang_NullPointerException)),
+    };
+    let buf = match ctx.objects.get_field(source, 0) {
+        Some(Value::Int(n)) => n as u16,
+        _ => 0,
+    };
+    let source = match ctx.objects.class_name(source) {
+        Some(c::java_util_ArrayList) => IterSource::List(buf),
+        Some(c::java_util_HashSet | c::java_util_LinkedHashSet | c::java_util_HashMap_KeySet) => {
+            IterSource::MapKeys(buf)
+        }
+        Some(c::java_util_HashMap_Values) => IterSource::MapValues(buf),
+        _ => {
+            return Err(super::throw_named(
+                ctx,
+                c::java_lang_UnsupportedOperationException,
+            ))
+        }
+    };
+    let mut i = 0;
+    loop {
+        let next = match source {
+            IterSource::List(b) => ctx.objects.list_get(b, i),
+            IterSource::MapValues(b) => ctx.objects.map_entry_at(b, i).map(|e| e.1),
+            IterSource::MapKeys(b) | IterSource::MapEntries(b) => {
+                ctx.objects.map_entry_at(b, i).map(|e| e.0)
+            }
+        };
+        let Some(v) = next else { return Ok(()) };
+        if ctx.objects.list_add(dst, v).is_err() {
+            return Err(super::throw_named(ctx, c::java_lang_OutOfMemoryError));
+        }
+        i += 1;
+    }
+}
+
 pub(crate) fn dispatch(
     method: u32,
     ctx: &mut NativeContext<'_>,
 ) -> Option<Result<Option<Value>, JvmError>> {
     match method {
         INIT => {
-            // <init>() or <init>(int initialCapacity) — capacity hint ignored.
+            // <init>(), <init>(int initialCapacity) — the hint is ignored — or
+            // <init>(Collection).
             let Value::ObjectRef(obj_idx) = ctx.args.first().copied().unwrap_or(Value::Null) else {
                 return Some(Err(JvmError::InvalidReference));
             };
@@ -53,6 +97,11 @@ pub(crate) fn dispatch(
                 .is_none()
             {
                 return Some(Err(JvmError::StackOverflow));
+            }
+            if ctx.descriptor == d::Collection__V {
+                if let Err(e) = copy_from(ctx, buf_idx) {
+                    return Some(Err(e));
+                }
             }
             Some(Ok(None))
         }

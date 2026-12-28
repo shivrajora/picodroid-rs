@@ -222,6 +222,15 @@ public class JucDemo extends Application {
     scheduledOnItsOwnThread();
   }
 
+  private void checkShutdownNow(String where, ScheduledExecutorService timer) {
+    Runnable nothing = () -> {};
+    ScheduledFuture<?> once = timer.schedule(nothing, 5, TimeUnit.SECONDS);
+    ScheduledFuture<?> rate = timer.scheduleAtFixedRate(nothing, 5, 5, TimeUnit.SECONDS);
+    int returned = timer.shutdownNow().size();
+    check("shutdownNow on " + where + " returned both tasks: " + returned, returned == 2);
+    check("...cancelled", once.isCancelled() && rate.isCancelled());
+  }
+
   /**
    * 10. {@code newSingleThreadScheduledExecutor()} is the JDK's: a thread of its own, so a task may
    * block and {@code get()} from the calling thread does not deadlock on it.
@@ -278,5 +287,9 @@ public class JucDemo extends Application {
         "the pending one-shot ran before termination",
         timer.awaitTermination(2, TimeUnit.SECONDS) && late.get() && timer.isTerminated());
     check("the cancelled task never ran", ticks.get() >= 3);
+
+    // shutdownNow(): the pending tasks are cancelled and handed back, on both schedulers.
+    checkShutdownNow("its own thread", Executors.newSingleThreadScheduledExecutor());
+    checkShutdownNow("the main thread", Executors.mainScheduledExecutor());
   }
 }
