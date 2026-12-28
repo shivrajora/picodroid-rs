@@ -34,12 +34,6 @@ pub fn switch_set_checked(args: &[Value], objects: &ObjectHeap) -> Result<Option
     Ok(None)
 }
 
-pub fn switch_toggle(args: &[Value], objects: &ObjectHeap) -> Result<Option<Value>, JvmError> {
-    let id = extract_native_handle(args, objects)?;
-    lvgl_switch::toggle(id);
-    Ok(None)
-}
-
 pub fn switch_perform_checked_change(
     args: &[Value],
     objects: &ObjectHeap,

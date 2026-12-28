@@ -2,6 +2,7 @@
 package picodroid.widget;
 
 import picodroid.content.Context;
+import picodroid.text.TextUtils;
 
 public class CheckBox extends CompoundButton {
   public CheckBox(Context ctx) {
@@ -10,11 +11,9 @@ public class CheckBox extends CompoundButton {
 
   private static native int nativeCreate();
 
-  public native void setText(String text);
+  public void setText(CharSequence text) {
+    nativeSetText(TextUtils.plain(text));
+  }
 
-  @Override
-  public native boolean isChecked();
-
-  @Override
-  public native void setChecked(boolean checked);
+  private native void nativeSetText(String text);
 }

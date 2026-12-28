@@ -4,6 +4,8 @@ package keyboarddemo;
 import picodroid.app.Activity;
 import picodroid.graphics.Color;
 import picodroid.os.Bundle;
+import picodroid.text.Editable;
+import picodroid.text.TextWatcher;
 import picodroid.util.Log;
 import picodroid.view.ViewGroup;
 import picodroid.view.inputmethod.EditorInfo;
@@ -54,7 +56,7 @@ public class KeyboardDemoActivity extends Activity {
     auto.setOnEditorActionListener(
         (v, actionId, event) -> {
           if (actionId == EditorInfo.IME_ACTION_DONE) {
-            String got = v.getText();
+            String got = v.getText().toString();
             Log.i("KeyboardDemo", "OnEditorAction: actionId=" + actionId + " text=\"" + got + "\"");
             echo.setText("Auto: " + got);
           }
@@ -69,9 +71,19 @@ public class KeyboardDemoActivity extends Activity {
     counter.setTextColor(Color.CYAN);
     form.addView(counter);
     auto.addTextChangedListener(
-        s -> {
-          counter.setText("len=" + s.length());
-          Log.i("KeyboardDemo", "afterTextChanged: \"" + s + "\"");
+        new TextWatcher() {
+          @Override
+          public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+          @Override
+          public void onTextChanged(CharSequence s, int start, int before, int count) {
+            counter.setText("len=" + s.length());
+          }
+
+          @Override
+          public void afterTextChanged(Editable s) {
+            Log.i("KeyboardDemo", "afterTextChanged: \"" + s + "\"");
+          }
         });
     auto.setText("seed");
 
@@ -93,7 +105,7 @@ public class KeyboardDemoActivity extends Activity {
             // Explicit instance fires READY so the app can read the value.
             keyboard.setOnReadyListener(
                 kb -> {
-                  String got = manual.getText();
+                  String got = manual.getText().toString();
                   Log.i("KeyboardDemo", "manual got: " + got);
                   echo.setText("Manual: " + got);
                   kb.hide();

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package picodroid.view;
 
+import picodroid.annotation.Hide;
 import picodroid.content.Context;
 
 /**
@@ -13,11 +14,13 @@ import picodroid.content.Context;
  * adapter-specific setters of their own.
  */
 public abstract class ViewGroup extends View implements ViewParent {
+  @Hide("framework-internal")
   protected ViewGroup(int nativeHandle) {
     super(nativeHandle);
   }
 
   /** A framework layout's handle and the {@link Context} it was made with. */
+  @Hide("framework-internal")
   protected ViewGroup(Context context, int nativeHandle) {
     super(context, nativeHandle);
   }
@@ -281,7 +284,7 @@ public abstract class ViewGroup extends View implements ViewParent {
    * inflater's included). Mirrors {@code android.view.ViewGroup#onViewAdded}; the default does
    * nothing.
    */
-  protected void onViewAdded(View child) {}
+  public void onViewAdded(View child) {}
 
   private native void nativeAddView(View child);
 
@@ -290,6 +293,7 @@ public abstract class ViewGroup extends View implements ViewParent {
    * {@link View}'s layout natives are package-private, and a subclass in another package reaches
    * this one instead.
    */
+  @Hide("framework-internal")
   protected static void setRelativeRules(View child, int id, int flags, int[] anchors) {
     child.nativeSetRelativeRules(id, flags, anchors);
   }
@@ -555,6 +559,7 @@ public abstract class ViewGroup extends View implements ViewParent {
    * The widget's own child count. It can differ from {@link #getChildCount()}: a widget may own
    * children of its own (a SwipeRefreshLayout's spinner), and a ListView's rows are all widgets.
    */
+  @Hide("framework-internal")
   protected native int nativeGetChildCount();
 
   /**

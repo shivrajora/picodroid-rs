@@ -73,8 +73,8 @@ final class CustomGroupChecks {
     public boolean onTouchEvent(MotionEvent event) {
       if (event.getAction() == MotionEvent.ACTION_DOWN) {
         downs++;
-        lastX = event.getX();
-        lastY = event.getY();
+        lastX = (int) event.getX();
+        lastY = (int) event.getY();
       }
       return true;
     }
@@ -150,7 +150,7 @@ final class CustomGroupChecks {
     QaUiActivity.check(
         "EditText is a TextView",
         field instanceof TextView
-            && "typed".equals(field.getText())
+            && "typed".equals(field.getText().toString())
             && "typed".equals(asText.getText().toString())
             && field.getTextSize() == 20f
             && field.getContext() == ctx);

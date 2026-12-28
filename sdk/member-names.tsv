@@ -14,6 +14,7 @@ F	$SwitchMap$java$time$temporal$ChronoUnit
 F	$VALUES
 F	ABOVE
 F	ACTION_BOOT_COMPLETED
+F	ACTION_CANCEL
 F	ACTION_DOWN
 F	ACTION_LONG_PRESS
 F	ACTION_MAIN
@@ -713,6 +714,7 @@ F	dpi
 F	dueMs
 F	duration
 F	durationMs
+F	editable
 F	editorActionListener
 F	enabled
 F	encoding
@@ -722,6 +724,7 @@ F	eventTime
 F	executor
 F	extras
 F	failures
+F	field
 F	file
 F	fillColor
 F	fixedLength
@@ -804,6 +807,7 @@ F	mBackgroundTint
 F	mBinding
 F	mBoundItem
 F	mBoundView
+F	mBroadcasting
 F	mBuf
 F	mCallback
 F	mCallbackCount
@@ -857,12 +861,12 @@ F	mFragments
 F	mFrags
 F	mGravity
 F	mGridAttrs
-F	mGroup
 F	mHeight
 F	mHomeItem
 F	mHost
 F	mImageTint
 F	mInLongPress
+F	mIntent
 F	mInts
 F	mIsLongpressEnabled
 F	mIsPop
@@ -956,6 +960,7 @@ F	mSampleY
 F	mSavedFragmentState
 F	mScaleType
 F	mScrollState
+F	mSelecting
 F	mShowPressSent
 F	mSized
 F	mSmooth
@@ -1311,6 +1316,8 @@ M	cancelTimer
 M	capabilitiesOf
 M	ceil
 M	changed
+M	changedFrom
+M	charAt
 M	check
 M	checkDouble
 M	checkError
@@ -1949,7 +1956,6 @@ M	isInTouchMode
 M	isIndeterminate
 M	isInteractive
 M	isInterrupted
-M	isLayoutSizeAtLeast
 M	isLeap
 M	isLeapYear
 M	isLetter
@@ -2116,10 +2122,12 @@ M	nativeFreeBytes
 M	nativeGetChildCount
 M	nativeGetDay
 M	nativeGetInt
+M	nativeGetIntent
 M	nativeGetLabel
 M	nativeGetLineHeight
 M	nativeGetMonth
 M	nativeGetProperty
+M	nativeGetText
 M	nativeGetYear
 M	nativeHardware
 M	nativeHeaderField
@@ -2145,6 +2153,7 @@ M	nativeNewObject
 M	nativeNewView
 M	nativePackageName
 M	nativeParse
+M	nativePerformClick
 M	nativePerformItemClick
 M	nativePlace
 M	nativePoolNodes
@@ -2223,18 +2232,19 @@ M	nativeSetEndAction
 M	nativeSetFocusable
 M	nativeSetFrameGravity
 M	nativeSetGravity
+M	nativeSetHint
 M	nativeSetImageSrc
 M	nativeSetIncludeFontPadding
 M	nativeSetIndicatorColor
 M	nativeSetIndicatorDirection
 M	nativeSetInt
 M	nativeSetInterest
+M	nativeSetIs24HourView
 M	nativeSetKeepScreenOn
 M	nativeSetLayoutGravity
 M	nativeSetLineMode
 M	nativeSetLong
 M	nativeSetMargins
-M	nativeSetMax
 M	nativeSetMaxWidth
 M	nativeSetMinimumSize
 M	nativeSetMode
@@ -2252,6 +2262,8 @@ M	nativeSetSpacers
 M	nativeSetString
 M	nativeSetText
 M	nativeSetTextColor
+M	nativeSetTextOff
+M	nativeSetTextOn
 M	nativeSetTextSize
 M	nativeSetTextarea
 M	nativeSetTimeZone
@@ -2267,7 +2279,9 @@ M	nativeShow
 M	nativeSkipField
 M	nativeStart
 M	nativeStartScan
+M	nativeStartService
 M	nativeStatus
+M	nativeStopService
 M	nativeStringValue
 M	nativeStyleRow
 M	nativeStyleWord
@@ -2301,6 +2315,7 @@ M	nonNull
 M	noteActivity
 M	noteService
 M	notify
+M	notifyChanged
 M	notifyDataSetChanged
 M	notifyProgressChanged
 M	now
@@ -2336,7 +2351,6 @@ M	onBackPressed
 M	onBackStackChanged
 M	onBind
 M	onBindPage
-M	onButtonChecked
 M	onCapabilitiesChanged
 M	onChanged
 M	onCheckedChanged
@@ -2646,6 +2660,7 @@ M	scheduleWithFixedDelay
 M	scheduleWrite
 M	scrollToPosition
 M	secondsUntil
+M	select
 M	send
 M	sendBroadcast
 M	serializedSize
@@ -2665,7 +2680,6 @@ M	setBaudrate
 M	setBroadcast
 M	setChecked
 M	setCheckedId
-M	setCheckedSilently
 M	setClassName
 M	setColor
 M	setColorFilter
@@ -2719,6 +2733,7 @@ M	setIndicatorDirection
 M	setIndicatorSize
 M	setInitialSavedState
 M	setInputType
+M	setIntent
 M	setInterpolator
 M	setIs24HourView
 M	setIsLongpressEnabled
@@ -2882,6 +2897,7 @@ M	startTone
 M	startToneSequence
 M	startTracking
 M	status
+M	staysChecked
 M	step
 M	stepDown
 M	stepUp
@@ -2891,11 +2907,13 @@ M	stopSelfResult
 M	stopService
 M	stopTone
 M	string
+M	subSequence
 M	submit
 M	subtractExact
 M	subtractFrom
 M	swap
 M	switchMap
+M	sync
 M	syncActive
 M	syncAlpha
 M	systemBits

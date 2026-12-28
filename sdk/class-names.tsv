@@ -212,6 +212,7 @@ org/json/JSONObject$1
 picodroid/activity/OnBackPressedCallback
 picodroid/activity/OnBackPressedDispatcher
 picodroid/activity/OnBackPressedDispatcher$LifecycleBinding
+picodroid/animation/TimeInterpolator
 picodroid/app/ActionBar
 picodroid/app/Activity
 picodroid/app/AlarmManager
@@ -220,6 +221,7 @@ picodroid/app/AlertDialog$1
 picodroid/app/AlertDialog$Builder
 picodroid/app/Application
 picodroid/app/Fragment
+picodroid/app/Fragment$SavedState
 picodroid/app/FragmentFactory
 picodroid/app/FragmentManager
 picodroid/app/FragmentManager$OnBackStackChangedListener
@@ -350,6 +352,7 @@ picodroid/protobuf/WireFormat
 picodroid/provider/Settings
 picodroid/provider/Settings$Global
 picodroid/provider/Settings$System
+picodroid/text/Editable
 picodroid/text/InputType
 picodroid/text/TextUtils
 picodroid/text/TextUtils$TruncateAt
@@ -376,15 +379,15 @@ picodroid/view/Menu
 picodroid/view/MenuItem
 picodroid/view/MenuItem$OnMenuItemClickListener
 picodroid/view/MotionEvent
-picodroid/view/OnKeyListener
 picodroid/view/OnSwipeListener
-picodroid/view/OnTouchListener
 picodroid/view/View
 picodroid/view/View$DrawTask
 picodroid/view/View$MeasureSpec
 picodroid/view/View$OnClickListener
 picodroid/view/View$OnFocusChangeListener
+picodroid/view/View$OnKeyListener
 picodroid/view/View$OnLongClickListener
+picodroid/view/View$OnTouchListener
 picodroid/view/ViewConfiguration
 picodroid/view/ViewGroup
 picodroid/view/ViewGroup$LayoutParams
@@ -398,6 +401,7 @@ picodroid/view/animation/DecelerateInterpolator
 picodroid/view/animation/Interpolator
 picodroid/view/animation/LinearInterpolator
 picodroid/view/inputmethod/EditorInfo
+picodroid/widget/AbsSeekBar
 picodroid/widget/Adapter
 picodroid/widget/AdapterView
 picodroid/widget/AdapterView$OnItemClickListener
@@ -412,6 +416,7 @@ picodroid/widget/CompoundButton$OnCheckedChangeListener
 picodroid/widget/DatePicker
 picodroid/widget/DatePicker$OnDateChangedListener
 picodroid/widget/EditText
+picodroid/widget/FieldText
 picodroid/widget/FragmentStateAdapter
 picodroid/widget/FrameLayout
 picodroid/widget/FrameLayout$LayoutParams
@@ -429,7 +434,6 @@ picodroid/widget/LinearLayout$LayoutParams
 picodroid/widget/ListView
 picodroid/widget/NumberPicker
 picodroid/widget/NumberPicker$OnValueChangeListener
-picodroid/widget/OnEditorActionListener
 picodroid/widget/ProgressBar
 picodroid/widget/RadioButton
 picodroid/widget/RadioGroup
@@ -446,6 +450,7 @@ picodroid/widget/SwipeRefreshLayout
 picodroid/widget/SwipeRefreshLayout$OnRefreshListener
 picodroid/widget/Switch
 picodroid/widget/TextView
+picodroid/widget/TextView$OnEditorActionListener
 picodroid/widget/TimePicker
 picodroid/widget/TimePicker$OnTimeChangedListener
 picodroid/widget/Toast

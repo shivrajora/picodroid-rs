@@ -107,7 +107,7 @@ new Thread(() -> {
 }).start();
 ```
 
-`Thread.sleep(long)` is interruptible and throws `InterruptedException` like Android's; `SystemClock.sleep(int)` sleeps through interrupts, also like Android's. To hop threads use `View.post(Runnable)` or `Context.getMainExecutor().execute(Runnable)` for the main thread, as on Android, and `AppExecutors.backgroundExecutor().execute(Runnable)` for the pool — each runs as soon as its queue drains and has no delay overload.
+`Thread.sleep(long)` is interruptible and throws `InterruptedException` like Android's; `SystemClock.sleep(long)` sleeps through interrupts, also like Android's. To hop threads use `View.post(Runnable)` or `Context.getMainExecutor().execute(Runnable)` for the main thread, as on Android, and `AppExecutors.backgroundExecutor().execute(Runnable)` for the pool — each runs as soon as its queue drains and has no delay overload.
 
 For "do X in 500 ms" and "do X every second" use the JDK's `ScheduledExecutorService`, which is the delayed-work API here in place of `Handler.postDelayed` and `Timer`. `AppExecutors.mainScheduledExecutor()` is the one whose tasks run on the main thread and may touch views:
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package picodroid.widget;
 
+import picodroid.annotation.Hide;
 import picodroid.content.Context;
 
 /**
@@ -24,6 +25,7 @@ public class Button extends TextView {
    * For the inflater's native path, which makes the button itself ({@link InflaterSupport}) and
    * writes its text and focusability, as the constructor above would.
    */
+  @Hide("the (Context) constructor")
   protected Button(int nativeHandle) {
     super(nativeHandle);
   }

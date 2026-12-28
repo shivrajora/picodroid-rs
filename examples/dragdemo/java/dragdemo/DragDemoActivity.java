@@ -7,7 +7,6 @@ import picodroid.os.Bundle;
 import picodroid.util.Log;
 import picodroid.view.Gravity;
 import picodroid.view.MotionEvent;
-import picodroid.view.OnTouchListener;
 import picodroid.view.View;
 import picodroid.widget.FrameLayout;
 import picodroid.widget.LinearLayout;
@@ -72,14 +71,14 @@ public class DragDemoActivity extends Activity {
     // (LV_EVENT_PRESS_LOST is out of scope in v1). Root-listener +
     // tile-follows-finger gives a clean demo of the new MOVE delivery.
     root.setOnTouchListener(
-        new OnTouchListener() {
+        new View.OnTouchListener() {
           @Override
           public boolean onTouch(View v, MotionEvent event) {
             int action = event.getAction();
             // Raw (screen-absolute) coords: the tile is positioned in screen
             // space, and getX/getY are now view-relative to the root.
-            int x = event.getRawX();
-            int y = event.getRawY();
+            int x = (int) event.getRawX();
+            int y = (int) event.getRawY();
             if (action == MotionEvent.ACTION_DOWN) {
               moveCount = 0;
               moveTileTo(x, y);

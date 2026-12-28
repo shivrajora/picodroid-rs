@@ -195,6 +195,8 @@ pub const LV_EVENT_LONG_PRESSED: lv_event_code_t = 8;
 /// goes on: the clock behind hold-for-HOME on the soft-nav control.
 pub const LV_EVENT_LONG_PRESSED_REPEAT: lv_event_code_t = 9;
 pub const LV_EVENT_CLICKED: lv_event_code_t = 10;
+/// A press that ended without a release: the object lost it to a scroll.
+pub const LV_EVENT_PRESS_LOST: lv_event_code_t = 3;
 pub const LV_EVENT_RELEASED: lv_event_code_t = 11;
 pub const LV_EVENT_GESTURE: lv_event_code_t = 16;
 /// A key reached the focused widget (after the widget's class acted on it).
@@ -2215,6 +2217,7 @@ mod tests {
             (LV_EVENT_LONG_PRESSED, "LV_EVENT_LONG_PRESSED"),
             (LV_EVENT_LONG_PRESSED_REPEAT, "LV_EVENT_LONG_PRESSED_REPEAT"),
             (LV_EVENT_CLICKED, "LV_EVENT_CLICKED"),
+            (LV_EVENT_PRESS_LOST, "LV_EVENT_PRESS_LOST"),
             (LV_EVENT_RELEASED, "LV_EVENT_RELEASED"),
             (LV_EVENT_GESTURE, "LV_EVENT_GESTURE"),
             (LV_EVENT_VALUE_CHANGED, "LV_EVENT_VALUE_CHANGED"),

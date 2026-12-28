@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package picodroid.widget;
 
+import picodroid.annotation.Hide;
 import picodroid.content.Context;
 import picodroid.view.ViewGroup;
 
@@ -16,6 +17,7 @@ public class LinearLayout extends ViewGroup {
   }
 
   /** For the inflater's native path, which makes the widget itself ({@link InflaterSupport}). */
+  @Hide("the (Context) constructor")
   protected LinearLayout(int nativeHandle) {
     super(nativeHandle);
     this.orientation = VERTICAL;

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package picodroid.view;
 
+import picodroid.animation.TimeInterpolator;
 import picodroid.util.Log;
 import picodroid.view.animation.AccelerateDecelerateInterpolator;
 import picodroid.view.animation.AccelerateInterpolator;
 import picodroid.view.animation.DecelerateInterpolator;
-import picodroid.view.animation.Interpolator;
 import picodroid.view.animation.LinearInterpolator;
 
 /**
@@ -176,7 +176,7 @@ public class ViewPropertyAnimator {
    * implementation falls back to linear with a logged warning, since the native per-frame tick
    * cannot call back into a Java interpolator.
    */
-  public ViewPropertyAnimator setInterpolator(Interpolator interpolator) {
+  public ViewPropertyAnimator setInterpolator(TimeInterpolator interpolator) {
     if (interpolator == null || interpolator instanceof LinearInterpolator) {
       interpolatorCode = INTERP_LINEAR;
     } else if (interpolator instanceof AccelerateInterpolator) {

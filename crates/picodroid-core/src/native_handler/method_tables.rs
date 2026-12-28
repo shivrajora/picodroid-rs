@@ -410,7 +410,7 @@ pub const OS_HANDLED: &[Row] = &[
     // picodroid/os/SystemClock
     ("picodroid/os/SystemClock", "elapsedRealtimeNanos", "()J"),
     ("picodroid/os/SystemClock", "setCurrentTimeMillis", "(J)Z"),
-    ("picodroid/os/SystemClock", "sleep", "(I)V"),
+    ("picodroid/os/SystemClock", "sleep", "(J)V"),
 ];
 
 /// `native_handler/concurrent.rs`
@@ -544,13 +544,13 @@ pub const APP_SERVICES_HANDLED: &[Row] = &[
     ),
     (
         "picodroid/content/Context",
-        "startService",
+        "nativeStartService",
         "(Lpicodroid/content/Intent;)V",
     ),
     (
         "picodroid/content/Context",
-        "stopService",
-        "(Lpicodroid/content/Intent;)V",
+        "nativeStopService",
+        "(Lpicodroid/content/Intent;)Z",
     ),
     (
         "picodroid/content/Context",
@@ -574,7 +574,7 @@ pub const CORE_HANDLED: &[Row] = &[
     ("picodroid/app/Activity", "recreate", "()V"),
     (
         "picodroid/app/Activity",
-        "getIntent",
+        "nativeGetIntent",
         "()Lpicodroid/content/Intent;",
     ),
     ("picodroid/app/Activity", "nativeSetTurnScreenOn", "(Z)V"),
@@ -638,27 +638,27 @@ pub const CORE_HANDLED: &[Row] = &[
     (
         "picodroid/util/Log",
         "d",
-        "(Ljava/lang/String;Ljava/lang/String;)V",
+        "(Ljava/lang/String;Ljava/lang/String;)I",
     ),
     (
         "picodroid/util/Log",
         "e",
-        "(Ljava/lang/String;Ljava/lang/String;)V",
+        "(Ljava/lang/String;Ljava/lang/String;)I",
     ),
     (
         "picodroid/util/Log",
         "i",
-        "(Ljava/lang/String;Ljava/lang/String;)V",
+        "(Ljava/lang/String;Ljava/lang/String;)I",
     ),
     (
         "picodroid/util/Log",
         "v",
-        "(Ljava/lang/String;Ljava/lang/String;)V",
+        "(Ljava/lang/String;Ljava/lang/String;)I",
     ),
     (
         "picodroid/util/Log",
         "w",
-        "(Ljava/lang/String;Ljava/lang/String;)V",
+        "(Ljava/lang/String;Ljava/lang/String;)I",
     ),
 ];
 
@@ -741,7 +741,7 @@ pub const GRAPHICS_HANDLED: &[Row] = &[
     ("picodroid/view/View", "nativeSetFocusable", "(Z)V"),
     ("picodroid/view/View", "nativeSetProperty", "(IF)V"),
     ("picodroid/view/View", "nativeSetVisibility", "(I)V"),
-    ("picodroid/view/View", "performClick", "()V"),
+    ("picodroid/view/View", "nativePerformClick", "()V"),
     ("picodroid/view/View", "performLongClickNative", "()V"),
     ("picodroid/view/View", "nativeSetBackgroundColor", "(I)V"),
     ("picodroid/view/View", "nativeSetBackgroundTint", "(I)V"),
@@ -767,10 +767,8 @@ pub const GRAPHICS_HANDLED: &[Row] = &[
     // picodroid/widget/Button
     ("picodroid/widget/Button", "nativeCreate", "(Ljava/lang/String;)I"),
     // picodroid/widget/CheckBox
-    ("picodroid/widget/CheckBox", "isChecked", "()Z"),
     ("picodroid/widget/CheckBox", "nativeCreate", "()I"),
-    ("picodroid/widget/CheckBox", "setChecked", "(Z)V"),
-    ("picodroid/widget/CheckBox", "setText", "(Ljava/lang/String;)V"),
+    ("picodroid/widget/CheckBox", "nativeSetText", "(Ljava/lang/String;)V"),
     // picodroid/widget/CircularProgressIndicator
     ("picodroid/widget/CircularProgressIndicator", "nativeCreate", "(II)I"),
     ("picodroid/widget/CircularProgressIndicator", "nativeSetAngles", "(II)V"),
@@ -780,7 +778,9 @@ pub const GRAPHICS_HANDLED: &[Row] = &[
     ("picodroid/widget/CircularProgressIndicator", "nativeSetTrackCornerRadius", "(I)V"),
     ("picodroid/widget/CircularProgressIndicator", "nativeSetTrackThickness", "(I)V"),
     // picodroid/widget/CompoundButton
+    ("picodroid/widget/CompoundButton", "isChecked", "()Z"),
     ("picodroid/widget/CompoundButton", "nativeRegisterCheckedChangeListener", "()V"),
+    ("picodroid/widget/CompoundButton", "nativeSetChecked", "(Z)V"),
     ("picodroid/widget/CompoundButton", "performCheckedChange", "()V"),
     // picodroid/widget/DatePicker
     ("picodroid/widget/DatePicker", "nativeCreate", "()I"),
@@ -790,14 +790,14 @@ pub const GRAPHICS_HANDLED: &[Row] = &[
     ("picodroid/widget/DatePicker", "nativeRegisterDateChangedListener", "()V"),
     ("picodroid/widget/DatePicker", "nativeSetDate", "(III)V"),
     // picodroid/widget/EditText
-    ("picodroid/widget/EditText", "getText", "()Ljava/lang/String;"),
+    ("picodroid/widget/EditText", "nativeGetText", "()Ljava/lang/String;"),
     ("picodroid/widget/EditText", "nativeCreate", "()I"),
     ("picodroid/widget/EditText", "nativeRegisterEditorActionListener", "()V"),
     ("picodroid/widget/EditText", "nativeRegisterTextChangedListener", "()V"),
-    ("picodroid/widget/EditText", "setHint", "(Ljava/lang/String;)V"),
+    ("picodroid/widget/EditText", "nativeSetHint", "(Ljava/lang/String;)V"),
     ("picodroid/widget/EditText", "setInputType", "(I)V"),
     ("picodroid/widget/EditText", "setShowKeyboardOnTouch", "(Z)V"),
-    ("picodroid/widget/EditText", "setText", "(Ljava/lang/String;)V"),
+    ("picodroid/widget/EditText", "nativeSetText", "(Ljava/lang/String;)V"),
     // picodroid/widget/FrameLayout
     ("picodroid/widget/FrameLayout", "nativeCreate", "()I"),
     // picodroid/widget/GridLayout
@@ -858,10 +858,8 @@ pub const GRAPHICS_HANDLED: &[Row] = &[
     ("picodroid/widget/ProgressBar", "nativeSetRange", "(III)V"),
     ("picodroid/widget/ProgressBar", "nativeSetTint", "(IIZ)V"),
     // picodroid/widget/RadioButton
-    ("picodroid/widget/RadioButton", "isChecked", "()Z"),
     ("picodroid/widget/RadioButton", "nativeCreate", "()I"),
-    ("picodroid/widget/RadioButton", "nativeSetChecked", "(Z)V"),
-    ("picodroid/widget/RadioButton", "setText", "(Ljava/lang/String;)V"),
+    ("picodroid/widget/RadioButton", "nativeSetText", "(Ljava/lang/String;)V"),
     // picodroid/widget/ScrollView
     ("picodroid/widget/ScrollView", "nativeCreate", "()I"),
     // picodroid/widget/SeekBar
@@ -870,8 +868,6 @@ pub const GRAPHICS_HANDLED: &[Row] = &[
     ("picodroid/widget/SeekBar", "nativeRegisterChangeListener", "()V"),
     ("picodroid/widget/SeekBar", "performProgressChange", "()V"),
     ("picodroid/widget/SeekBar", "performTrackingTouch", "()V"),
-    ("picodroid/widget/SeekBar", "nativeSetMax", "(I)V"),
-    ("picodroid/widget/SeekBar", "nativeSetProgress", "(I)V"),
     // picodroid/widget/Snackbar
     ("picodroid/widget/Snackbar", "nativeCreate", "(Ljava/lang/String;I)I"),
     ("picodroid/widget/Snackbar", "nativeDismiss", "(I)V"),
@@ -889,10 +885,7 @@ pub const GRAPHICS_HANDLED: &[Row] = &[
     ("picodroid/widget/SwipeRefreshLayout", "nativeRegisterRefreshListener", "()V"),
     ("picodroid/widget/SwipeRefreshLayout", "setRefreshing", "(Z)V"),
     // picodroid/widget/Switch
-    ("picodroid/widget/Switch", "isChecked", "()Z"),
     ("picodroid/widget/Switch", "nativeCreate", "()I"),
-    ("picodroid/widget/Switch", "setChecked", "(Z)V"),
-    ("picodroid/widget/Switch", "toggle", "()V"),
     // picodroid/widget/TextView
     ("picodroid/widget/TextView", "nativeCreate", "()I"),
     ("picodroid/widget/TextView", "nativeGetLineHeight", "()I"),
@@ -908,7 +901,7 @@ pub const GRAPHICS_HANDLED: &[Row] = &[
     ("picodroid/widget/TimePicker", "is24HourView", "()Z"),
     ("picodroid/widget/TimePicker", "nativeCreate", "()I"),
     ("picodroid/widget/TimePicker", "nativeRegisterTimeChangedListener", "()V"),
-    ("picodroid/widget/TimePicker", "setIs24HourView", "(Z)V"),
+    ("picodroid/widget/TimePicker", "nativeSetIs24HourView", "(Z)V"),
     ("picodroid/widget/TimePicker", "setTime", "(II)V"),
     // picodroid/widget/Toast
     ("picodroid/widget/Toast", "nativeCancel", "(I)V"),
@@ -916,12 +909,9 @@ pub const GRAPHICS_HANDLED: &[Row] = &[
     ("picodroid/widget/Toast", "nativeSetDuration", "(II)V"),
     ("picodroid/widget/Toast", "nativeShow", "(I)V"),
     // picodroid/widget/ToggleButton
-    ("picodroid/widget/ToggleButton", "isChecked", "()Z"),
     ("picodroid/widget/ToggleButton", "nativeCreate", "()I"),
-    ("picodroid/widget/ToggleButton", "setChecked", "(Z)V"),
-    ("picodroid/widget/ToggleButton", "setTextOff", "(Ljava/lang/String;)V"),
-    ("picodroid/widget/ToggleButton", "setTextOn", "(Ljava/lang/String;)V"),
-    ("picodroid/widget/ToggleButton", "toggle", "()V"),
+    ("picodroid/widget/ToggleButton", "nativeSetTextOff", "(Ljava/lang/String;)V"),
+    ("picodroid/widget/ToggleButton", "nativeSetTextOn", "(Ljava/lang/String;)V"),
 ];
 
 /// `native_handler/json.rs` — every `JSONObject`/`JSONArray` native is a

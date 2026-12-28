@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package picodroid.widget;
 
+import picodroid.annotation.Hide;
 import picodroid.content.Context;
 import picodroid.view.View;
 
@@ -20,10 +21,15 @@ public abstract class CompoundButton extends View {
    */
   OnCheckedChangeListener mWidgetListener;
 
+  /** A listener is running, as Android's field of the same name. */
+  private boolean mBroadcasting;
+
+  @Hide("the (Context) constructor")
   protected CompoundButton(int nativeHandle) {
     this(null, nativeHandle);
   }
 
+  @Hide("the (Context) constructor")
   protected CompoundButton(Context ctx, int nativeHandle) {
     super(ctx, nativeHandle);
     // Focusable by default, as on Android (see Button).
@@ -31,14 +37,30 @@ public abstract class CompoundButton extends View {
   }
 
   /** Returns whether this widget is currently in the checked state. */
-  public abstract boolean isChecked();
-
-  /** Programmatically set the checked state; does not fire the listener. */
-  public abstract void setChecked(boolean checked);
+  public native boolean isChecked();
 
   /**
-   * Register a listener invoked whenever the checked state changes via user interaction or {@link
-   * #performCheckedChange()}. Pass {@code null} to clear.
+   * Mirrors Android: sets the checked state and, when that changes it, calls the listener before
+   * returning. A change the listener makes to this same button does not call it again.
+   */
+  public void setChecked(boolean checked) {
+    if (isChecked() != checked) {
+      nativeSetChecked(checked);
+      notifyChanged();
+    }
+  }
+
+  /** Mirrors Android: {@code setChecked(!isChecked())}. */
+  public void toggle() {
+    setChecked(!isChecked());
+  }
+
+  /** The widget state alone. */
+  native void nativeSetChecked(boolean checked);
+
+  /**
+   * Register a listener invoked whenever the checked state changes, by the user or {@link
+   * #setChecked}. Pass {@code null} to clear.
    */
   public void setOnCheckedChangeListener(OnCheckedChangeListener listener) {
     this.onCheckedChangeListener = listener;
@@ -51,14 +73,35 @@ public abstract class CompoundButton extends View {
    */
   public native void performCheckedChange();
 
-  protected native void nativeRegisterCheckedChangeListener();
+  native void nativeRegisterCheckedChangeListener();
 
   void setOnCheckedChangeWidgetListener(OnCheckedChangeListener listener) {
     this.mWidgetListener = listener;
     nativeRegisterCheckedChangeListener();
   }
 
+  /**
+   * Whether a tap leaves this button checked when it already is: a {@link RadioButton}. LVGL's
+   * widget has toggled by the time the framework hears of the tap.
+   */
+  boolean staysChecked() {
+    return false;
+  }
+
+  /** The framework's call after a tap changed the widget. */
   void fireCheckedChanged() {
+    if (staysChecked() && !isChecked()) {
+      nativeSetChecked(true);
+      return;
+    }
+    notifyChanged();
+  }
+
+  private void notifyChanged() {
+    if (mBroadcasting) {
+      return;
+    }
+    mBroadcasting = true;
     boolean checked = isChecked();
     if (mWidgetListener != null) {
       mWidgetListener.onCheckedChanged(this, checked);
@@ -66,6 +109,7 @@ public abstract class CompoundButton extends View {
     if (onCheckedChangeListener != null) {
       onCheckedChangeListener.onCheckedChanged(this, checked);
     }
+    mBroadcasting = false;
   }
 
   /** Mirrors {@code android.widget.CompoundButton.OnCheckedChangeListener}. */

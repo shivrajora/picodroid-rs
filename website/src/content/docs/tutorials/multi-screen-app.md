@@ -323,8 +323,8 @@ The tutorial app shares no data between screens, but you'll want to eventually �
 correctness note worth internalising first.
 
 `Intent` has extras (`putExtra` / `getIntExtra` / `getStringExtra` / `getBooleanExtra`), and an
-Activity reads the Intent that launched it with `getIntent()` (null only for the manifest's
-entry Activity, which the framework launches). That covers one-shot arguments — an id, a mode, a title:
+Activity reads the Intent that launched it with `getIntent()` (the manifest's entry
+Activity, which the framework launches, gets a bare `ACTION_MAIN` one). That covers one-shot arguments — an id, a mode, a title:
 
 ```java
 startActivity(new Intent(this, CounterActivity.class).putExtra("start", 10));

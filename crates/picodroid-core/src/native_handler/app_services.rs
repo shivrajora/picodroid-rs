@@ -27,8 +27,8 @@ pub(super) fn dispatch(
     // matched on method name regardless of receiver class because the JVM
     // dispatches with the runtime subclass (Activity/Application/...).
     match key.method {
-        mh::startService => return Some(handle_start_service(handler, ctx)),
-        mh::stopService => return Some(handle_stop_service(handler, ctx)),
+        mh::nativeStartService => return Some(handle_start_service(handler, ctx)),
+        mh::nativeStopService => return Some(handle_stop_service(handler, ctx)),
         mh::nativeBindService => return Some(handle_bind_service(handler, ctx)),
         mh::unbindService => return Some(handle_unbind_service(handler, ctx)),
         _ => {}
@@ -120,18 +120,23 @@ fn handle_start_service(
     Ok(None)
 }
 
+/// `Context.nativeStopService(Intent)`: whether the Service was running, or
+/// about to be (`startService` earlier in the same callback).
 fn handle_stop_service(
     handler: &mut PicodroidNativeHandler,
     ctx: &mut NativeContext<'_>,
 ) -> Result<Option<Value>, JvmError> {
+    let mut running = false;
     if let Some(Value::ObjectRef(intent_ref)) = ctx.args.get(1) {
         if let Some(class_name) = intent_target_class(ctx, *intent_ref) {
+            running = handler.has_pending_service_start(class_name)
+                || crate::service_lifecycle::is_running(class_name);
             if !handler.enqueue_op(PendingOp::Service(PendingServiceOp::Stop { class_name })) {
                 return Err(super::queue_full(ctx));
             }
         }
     }
-    Ok(None)
+    Ok(Some(Value::Int(running as i32)))
 }
 
 /// `Context.nativeBindService(Intent, ServiceConnection)`, the native half of

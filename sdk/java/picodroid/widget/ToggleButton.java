@@ -2,6 +2,7 @@
 package picodroid.widget;
 
 import picodroid.content.Context;
+import picodroid.text.TextUtils;
 
 public class ToggleButton extends CompoundButton {
   public ToggleButton(Context ctx) {
@@ -10,15 +11,15 @@ public class ToggleButton extends CompoundButton {
 
   private static native int nativeCreate();
 
-  @Override
-  public native boolean isChecked();
+  public void setTextOn(CharSequence text) {
+    nativeSetTextOn(TextUtils.plain(text));
+  }
 
-  @Override
-  public native void setChecked(boolean checked);
+  public void setTextOff(CharSequence text) {
+    nativeSetTextOff(TextUtils.plain(text));
+  }
 
-  public native void toggle();
+  private native void nativeSetTextOn(String text);
 
-  public native void setTextOn(String text);
-
-  public native void setTextOff(String text);
+  private native void nativeSetTextOff(String text);
 }

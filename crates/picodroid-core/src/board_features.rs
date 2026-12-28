@@ -6,11 +6,11 @@
 //! that insists are judged alike.
 
 /// `PackageManager.FEATURE_WIFI`.
-pub const WIFI: &str = "picodroid.hardware.wifi";
+pub const WIFI: &str = "android.hardware.wifi";
 /// `PackageManager.FEATURE_ETHERNET`.
-pub const ETHERNET: &str = "picodroid.hardware.ethernet";
+pub const ETHERNET: &str = "android.hardware.ethernet";
 /// `PackageManager.FEATURE_TOUCHSCREEN`.
-pub const TOUCHSCREEN: &str = "picodroid.hardware.touchscreen";
+pub const TOUCHSCREEN: &str = "android.hardware.touchscreen";
 
 /// Whether this board has `feature`. Unknown names are not features it has.
 pub fn has(feature: &str) -> bool {

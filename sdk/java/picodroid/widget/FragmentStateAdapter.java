@@ -75,10 +75,10 @@ public abstract class FragmentStateAdapter {
     Bundle out = new Bundle();
     int n = 0;
     if (mFragment != null && mFragment.isAdded() && containsItem(mFragmentId)) {
-      Bundle live = mFragmentManager.saveFragmentInstanceState(mFragment);
+      Fragment.SavedState live = mFragmentManager.saveFragmentInstanceState(mFragment);
       if (live != null) {
         out.putLong("id0", mFragmentId);
-        out.putBundle("st0", live);
+        out.putBundle("st0", live.mState);
         n = 1;
       }
     }
@@ -128,7 +128,7 @@ public abstract class FragmentStateAdapter {
     long id = getItemId(position);
     Bundle saved = takeState(id);
     if (saved != null) {
-      f.setInitialSavedState(saved);
+      f.setInitialSavedState(new Fragment.SavedState(saved));
     }
     mFragmentManager
         .beginTransaction()
@@ -165,7 +165,8 @@ public abstract class FragmentStateAdapter {
     }
     if (f.isAdded()) {
       if (containsItem(mFragmentId)) {
-        putState(mFragmentId, mFragmentManager.saveFragmentInstanceState(f));
+        Fragment.SavedState saved = mFragmentManager.saveFragmentInstanceState(f);
+        putState(mFragmentId, saved == null ? null : saved.mState);
       }
       mFragmentManager.beginTransaction().remove(f).commitNow();
     }

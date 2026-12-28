@@ -2,6 +2,7 @@
 package picodroid.widget;
 
 import picodroid.content.Context;
+import picodroid.text.TextUtils;
 
 public class Toast {
   public static final int LENGTH_SHORT = 0;
@@ -19,8 +20,8 @@ public class Toast {
    * Android's signature; picodroid's single-Context model means it isn't consulted for placement
    * but the parameter is captured for future-proofing.
    */
-  public static Toast makeText(Context ctx, String text, int duration) {
-    Toast toast = new Toast(nativeCreate(text, duration));
+  public static Toast makeText(Context ctx, CharSequence text, int duration) {
+    Toast toast = new Toast(nativeCreate(TextUtils.plain(text), duration));
     toast.duration = duration;
     return toast;
   }

@@ -137,6 +137,11 @@ fn registry_find(class_name: &str) -> Option<usize> {
         .position(|e| matches!(e.get(), Some(s) if s.class_name == class_name))
 }
 
+/// Whether an instance of the Service `class_name` exists.
+pub(crate) fn is_running(class_name: &str) -> bool {
+    registry_find(class_name).is_some()
+}
+
 fn connection_find(conn_ref: u16) -> Option<usize> {
     connections()
         .iter()

@@ -118,10 +118,19 @@ public class DisplayDemoActivity extends Activity {
     SeekBar seekBar = new SeekBar(this);
     seekBar.setMax(100);
     seekBar.setOnSeekBarChangeListener(
-        (bar, v, fromUser) -> {
-          seekLabel.setText("SeekBar: " + v);
-          progress.setProgress(v, true);
-          ring.setProgress(v);
+        new SeekBar.OnSeekBarChangeListener() {
+          @Override
+          public void onProgressChanged(SeekBar bar, int v, boolean fromUser) {
+            seekLabel.setText("SeekBar: " + v);
+            progress.setProgress(v, true);
+            ring.setProgress(v);
+          }
+
+          @Override
+          public void onStartTrackingTouch(SeekBar bar) {}
+
+          @Override
+          public void onStopTrackingTouch(SeekBar bar) {}
         });
     add(root, seekBar, 200, 20);
 

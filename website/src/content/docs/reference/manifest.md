@@ -199,8 +199,8 @@ declared.
   Activity. `helloworld`, `servicedemo` and the console-style test apps are of
   this kind.
 
-The entry Activity's `getIntent()` returns `null` (Android hands it an
-`ACTION_MAIN` Intent); an Activity started with an Intent has it.
+The entry Activity's `getIntent()` is an `ACTION_MAIN` Intent, as from an
+Android launcher; an Activity started with an Intent has that one.
 
 ```xml
 <application android:name=".MyApp">
@@ -309,7 +309,7 @@ Two more elements, both optional, from
         </activity>
     </application>
     <supports-screens design-width="320" design-height="480" />
-    <uses-feature android:name="picodroid.hardware.touchscreen" android:required="true" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="true" />
 </manifest>
 ```
 
@@ -328,8 +328,8 @@ at the panel's own size (see
 [Writing a layout once for every board](/guides/resources/#layouts)).
 
 **`<uses-feature>`** declares a hardware feature by the name
-`PackageManager.hasSystemFeature` answers to: `picodroid.hardware.touchscreen`,
-`picodroid.hardware.wifi`, `picodroid.hardware.ethernet`. With
+`PackageManager.hasSystemFeature` answers to: `android.hardware.touchscreen`,
+`android.hardware.wifi`, `android.hardware.ethernet`. With
 `android:required="true"` the installer — `pdb install`, the launcher's installer and
 the simulator's `apps install` — refuses the app on a board that lacks the
 feature, before anything is erased:

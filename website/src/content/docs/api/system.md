@@ -18,7 +18,7 @@ Log.e("TAG", "error");
 Log.e("TAG", "fetch failed", exception);   // appends ": " + exception.getMessage()
 ```
 
-`android.util.Log`'s severity ladder — `v`, `d`, `i`, `w`, `e` and `wtf` — each as `(String tag, String msg)` and `(String tag, String msg, Throwable tr)`. On hardware the level maps to the matching defmt severity, so an RTT viewer can filter on it; the simulator prints every level in the same `[Tag] message` form. `wtf` logs at error severity. The `Throwable` overloads append the throwable's message, not a stack trace.
+`android.util.Log`'s severity ladder — `v`, `d`, `i`, `w`, `e` and `wtf` — each as `(String tag, String msg)` and `(String tag, String msg, Throwable tr)`. On hardware the level maps to the matching defmt severity, so an RTT viewer can filter on it; the simulator prints every level in the same `[Tag] message` form. `wtf` logs at error severity. The `Throwable` overloads append the throwable's message, not a stack trace. Each returns the number of characters logged, as Android's return a byte count.
 
 ## `picodroid.os.SystemClock`
 
@@ -33,7 +33,7 @@ SystemClock.setCurrentTimeMillis(epochMillis);  // anchor the wall clock; always
 
 | Method | Description |
 |--------|-------------|
-| `static void sleep(int ms)` | Sleep; not interruptible (`Thread.sleep` is). |
+| `static void sleep(long ms)` | Sleep; not interruptible (`Thread.sleep` is). |
 | `static long elapsedRealtimeNanos()` | Nanoseconds since boot. |
 | `static long elapsedRealtime()` | Milliseconds since boot. It never jumps — setting the wall clock leaves it alone — which makes it the right base for a delay. |
 | `static boolean setCurrentTimeMillis(long millis)` | Anchors the wall clock, after which `System.currentTimeMillis()` returns epoch time. The platform's [time service](/api/networking/#wall-clock-the-time-service-and-sntpclient) does this from the network, so an app only calls it to set the clock by hand on a board with no network. Always `true`: Android's `SET_TIME` permission is not enforced here. |
@@ -172,7 +172,7 @@ Thread.setDefaultUncaughtExceptionHandler((th, e) -> Log.e("app", th.getName() +
 synchronized (lock) { while (!ready) lock.wait(); }
 ```
 
-Second `start()` throws `IllegalThreadStateException`; `wait`/`notify` outside `synchronized` throw `IllegalMonitorStateException`. `SystemClock.sleep(int)` is the non-interruptible sleep, as on Android.
+Second `start()` throws `IllegalThreadStateException`; `wait`/`notify` outside `synchronized` throw `IllegalMonitorStateException`. `SystemClock.sleep(long)` is the non-interruptible sleep, as on Android.
 
 | Member | Description |
 |--------|-------------|

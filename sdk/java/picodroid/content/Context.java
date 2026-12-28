@@ -6,6 +6,7 @@ import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.util.concurrent.Executor;
+import picodroid.annotation.Hide;
 import picodroid.app.AlarmManager;
 import picodroid.app.Application;
 import picodroid.app.NotificationManager;
@@ -265,6 +266,7 @@ public class Context {
    * a background thread. The framework calls it when an Activity stops, where Android waits for its
    * queued work, so what was applied on a screen is stored by the time the screen is gone.
    */
+  @Hide("framework-internal")
   protected final void finishQueuedWork() {
     Runnable work = sQueuedWork;
     if (work != null) {
@@ -342,15 +344,25 @@ public class Context {
   /**
    * Start a Service. Calls {@code onCreate} on first launch, then {@code onStartCommand} for every
    * call (including repeats). The framework owns instantiation; the target Service must have a
-   * public no-arg constructor.
+   * public no-arg constructor. Returns the component started, as Android does.
    */
-  public final native void startService(Intent intent);
+  public ComponentName startService(Intent service) {
+    nativeStartService(service);
+    return service.getComponent();
+  }
+
+  private native void nativeStartService(Intent service);
 
   /**
    * Stop a Service started via {@link #startService}. If the Service is also bound, it lives until
-   * the last client unbinds; if neither, {@code onDestroy} runs immediately.
+   * the last client unbinds; if neither, {@code onDestroy} runs immediately. Returns whether the
+   * Service was running.
    */
-  public final native void stopService(Intent intent);
+  public boolean stopService(Intent service) {
+    return nativeStopService(service);
+  }
+
+  private native boolean nativeStopService(Intent service);
 
   /**
    * Flag for {@link #bindService}: create the Service as long as the binding exists. The only
@@ -391,7 +403,7 @@ public class Context {
   }
 
   /** Drop a connection previously established via {@link #bindService}. */
-  public final native void unbindService(ServiceConnection conn);
+  public native void unbindService(ServiceConnection conn);
 
   /**
    * Set once any receiver has been registered this run, so an Activity's destroy touches the
@@ -461,6 +473,7 @@ public class Context {
    * unregistered are dropped, with Android's "has leaked IntentReceiver" warning. {@code
    * Activity.performDestroy} calls it after {@code onDestroy} returned.
    */
+  @Hide("framework-internal")
   protected final void unregisterLeakedReceivers() {
     if (sReceiversRegistered) {
       BroadcastReceiver.unregisterOwned(this);
@@ -479,7 +492,9 @@ public class Context {
   // registerComponentCallbacks added), every live Activity in creation order, every live
   // Service. Allocated on first use; guarded by Context.class; the heap reset at an app switch
   // clears all of it. The Application has no other root once its onCreate returned.
+  @Hide("framework-internal")
   protected static Application sApplication;
+
   private static ComponentCallbacks2[] sActivities;
   private static int sActivityCount;
   private static ComponentCallbacks2[] sServices;
@@ -520,6 +535,7 @@ public class Context {
   }
 
   /** {@code Activity.performCreate}: the Activity joins the set, after the ones before it. */
+  @Hide("framework-internal")
   protected static void noteActivity(ComponentCallbacks2 activity) {
     synchronized (Context.class) {
       if (sActivities == null) {
@@ -531,6 +547,7 @@ public class Context {
   }
 
   /** {@code Activity.performDestroy}. */
+  @Hide("framework-internal")
   protected static void forgetActivity(ComponentCallbacks2 activity) {
     synchronized (Context.class) {
       sActivityCount = remove(sActivities, sActivityCount, activity);
@@ -538,6 +555,7 @@ public class Context {
   }
 
   /** {@code Service()}: a Service joins the set when the framework constructs it. */
+  @Hide("framework-internal")
   protected static void noteService(ComponentCallbacks2 service) {
     synchronized (Context.class) {
       if (sServices == null) {
@@ -549,6 +567,7 @@ public class Context {
   }
 
   /** {@code Service.performDestroy}. */
+  @Hide("framework-internal")
   protected static void forgetService(ComponentCallbacks2 service) {
     synchronized (Context.class) {
       sServiceCount = remove(sServices, sServiceCount, service);
@@ -601,6 +620,7 @@ public class Context {
   }
 
   /** {@code Application}'s default callbacks: what {@link #registerComponentCallbacks} added. */
+  @Hide("framework-internal")
   protected static void fireRegisteredCallbacks(int level) {
     synchronized (Context.class) {
       for (int i = 0; i < sCallbackCount; i++) {

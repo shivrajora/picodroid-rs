@@ -156,8 +156,8 @@ public class GestureDetector {
       mCurrentDownEvent = MotionEvent.obtain(ev);
       mSampleCount = 0;
       sample(ev);
-      mLastX = ev.getRawX();
-      mLastY = ev.getRawY();
+      mLastX = (int) ev.getRawX();
+      mLastY = (int) ev.getRawY();
       mStillDown = true;
       mAlwaysInTapRegion = true;
       mShowPressSent = false;
@@ -174,8 +174,8 @@ public class GestureDetector {
         return false;
       }
       sample(ev);
-      int x = ev.getRawX();
-      int y = ev.getRawY();
+      int x = (int) ev.getRawX();
+      int y = (int) ev.getRawY();
       if (mAlwaysInTapRegion && travel(down, ev) <= TAP_SLOP_PX) {
         return false;
       }
@@ -223,6 +223,13 @@ public class GestureDetector {
       float vy = (float) (mSampleY[last] - mSampleY[first]) * 1000.0f / (float) durationMs;
       return mListener.onFling(down, ev, vx, vy);
     }
+    if (action == MotionEvent.ACTION_CANCEL) {
+      cancelTimer();
+      mStillDown = false;
+      mInLongPress = false;
+      mCurrentDownEvent = null;
+      return false;
+    }
     if (action == MotionEvent.ACTION_LONG_PRESS) {
       // The panel's own long press, at the same timeout: it stands in for a timer that could not
       // be armed. Consumed once a long press has fired, so the release does not click.
@@ -239,8 +246,8 @@ public class GestureDetector {
    * so a pause before the release reads as slow.
    */
   private void sample(MotionEvent ev) {
-    int x = ev.getRawX();
-    int y = ev.getRawY();
+    int x = (int) ev.getRawX();
+    int y = (int) ev.getRawY();
     int head = mSampleHead;
     if (mSampleCount == 0 || x != mSampleX[head] || y != mSampleY[head]) {
       head = (head + 1) % SAMPLES;
@@ -256,8 +263,8 @@ public class GestureDetector {
 
   /** Travel from the press on the dominant axis, in raw pixels. */
   private static int travel(MotionEvent from, MotionEvent to) {
-    int dx = to.getRawX() - from.getRawX();
-    int dy = to.getRawY() - from.getRawY();
+    int dx = (int) (to.getRawX() - from.getRawX());
+    int dy = (int) (to.getRawY() - from.getRawY());
     int absDx = dx < 0 ? -dx : dx;
     int absDy = dy < 0 ? -dy : dy;
     return absDx > absDy ? absDx : absDy;

@@ -17,10 +17,11 @@ import picoenvmon_kt.R
  * Navigation itself is handled natively by the per-Activity keypad focus group — PREV/NEXT move the
  * focus highlight between focusable widgets, ENTER clicks the focused widget, and ESC runs the back
  * chain (dismiss keyboard/dialog, then [Activity.onBackPressed]). So this base does not implement
- * an `OnKeyListener`; it only standardizes the screen frame and the always-visible button legend,
- * removing the per-screen focus/key boilerplate every screen used to repeat. Subclasses just build
- * their content with focusable widgets (Buttons, ListView rows, EditTexts, Switches) and the four
- * buttons behave identically everywhere. `abstract` because Kotlin classes are final by default.
+ * an `View.OnKeyListener`; it only standardizes the screen frame and the always-visible button
+ * legend, removing the per-screen focus/key boilerplate every screen used to repeat. Subclasses
+ * just build their content with focusable widgets (Buttons, ListView rows, EditTexts, Switches) and
+ * the four buttons behave identically everywhere. `abstract` because Kotlin classes are final by
+ * default.
  */
 abstract class NavActivity : Activity() {
     /**

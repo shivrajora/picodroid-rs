@@ -111,7 +111,7 @@ To test that, turn on the equivalent of Android's *Don't keep activities* develo
 | `startActivityForResult(Intent intent, int requestCode)` | Like `startActivity`, expecting a result: when the launched Activity finishes, its result arrives in `onActivityResult` here, before `onResume`. |
 | `setResult(int resultCode)` / `setResult(int resultCode, Intent data)` | In the launched Activity: the result reported to its launcher — `RESULT_OK` (-1), `RESULT_CANCELED` (0, the default when never called) or `RESULT_FIRST_USER` (1) and above. The Intent's extras are readable in the launcher's `onActivityResult`. |
 | `onActivityResult(int requestCode, int resultCode, Intent data)` | Override (it is `protected`) to read the result. `data` is `null` unless the child called `setResult(int, Intent)`. |
-| `getIntent()` | The Intent that launched this Activity, extras included, or `null` for the app's boot Activity. |
+| `getIntent()` / `setIntent(Intent)` | The Intent that launched this Activity, extras included; never null. The app's entry Activity gets an `ACTION_MAIN` Intent for itself, as from a launcher. |
 | `setContentView(View root)` / `setContentView(View, LayoutParams)` | Sets the root of the widget tree and renders it to the display. The root fills the window unless it carries layout params (its own, or the inflater's), which size it instead, as on Android. |
 | `setContentView(int layoutResID)` | Inflates `R.layout.*` and makes it the content. See [resources](/guides/resources/). |
 | `<T extends View> T findViewById(int id)` | The view with that `android:id` / `setId` in the content, depth first, or `null`. Also on every `View`. |
@@ -557,9 +557,9 @@ The rest of the `View` surface, all mirroring `android.view.View`:
 | `setTag(Object)` / `getTag()` | An arbitrary object kept with the view. |
 | `setLayoutParams(ViewGroup.LayoutParams)` / `getLayoutParams()` | How the view is sized and placed in its parent, applied at once as on Android: on a view already in a layout it re-applies the size, weight, gravity and margins (a field now zero clears what earlier params set, and params of a plainer class, such as a bare `ViewGroup.LayoutParams`, clear all three, as Android's conversion does); on a view with no parent yet it takes the size now and the rest when `addView` adds it. `null` throws `NullPointerException`. This is how an app sizes any view; `addView(child, params)` does the same in one call. |
 | `setOnLongClickListener(View.OnLongClickListener)` | `boolean onLongClick(View v)` fires when a press is held past the long-press threshold (~400 ms); returning `true` consumes it and suppresses the click that would follow. Attaching one makes the view clickable, as `setOnClickListener` does. |
-| `setOnKeyListener(OnKeyListener)` | See [Key events](#key-events). |
+| `setOnKeyListener(View.OnKeyListener)` | See [Key events](#key-events). |
 | `setOnSwipeListener(OnSwipeListener)` | See [Swipe gestures](#swipe-gestures). |
-| `performClick()` / `performLongClick()` | Run the registered listener without a touch, for scripted flows and tests; `performLongClick()` returns whether the listener consumed it. |
+| `performClick()` / `performLongClick()` | Run the registered listener without a touch, for scripted flows and tests. `performClick()` returns whether there was a listener, `performLongClick()` whether it consumed the click. |
 | `invalidate()` / `postInvalidate()` | Ask for `onDraw` to run again; see below. |
 
 ## Custom drawing: `onDraw`, `Canvas` and `Paint`
@@ -787,9 +787,9 @@ import picodroid.view.MotionEvent;
 
 MotionEvent event = DisplayDebug.pollTouch();
 if (event != null) {
-    int action = event.getAction();   // ACTION_DOWN, ACTION_UP, ACTION_MOVE, ACTION_LONG_PRESS
-    int x = event.getX();
-    int y = event.getY();
+    int action = event.getAction();   // ACTION_DOWN, ACTION_UP, ACTION_MOVE, ACTION_CANCEL
+    float x = event.getX();
+    float y = event.getY();
     long t = event.getEventTime();    // ms timestamp (boot-elapsed)
 }
 ```
@@ -799,20 +799,19 @@ if (event != null) {
 | `MotionEvent.ACTION_DOWN` | 0 |
 | `MotionEvent.ACTION_UP` | 1 |
 | `MotionEvent.ACTION_MOVE` | 2 |
-| `MotionEvent.ACTION_LONG_PRESS` | 3 (picodroid extension; LVGL long-press) |
+| `MotionEvent.ACTION_CANCEL` | 3 (the gesture went to a scrolling parent; no release follows) |
 
-In an `OnTouchListener`, `getX()` / `getY()` are relative to the receiving view's top-left corner and `getRawX()` / `getRawY()` are screen-absolute, as on Android. All four return `int`, not `float`. `MotionEvent.obtain(downTime, eventTime, action, x, y, metaState)` makes one by hand, for `dispatchTouchEvent` in a test. The event a listener receives is reused for the next one, as Android recycles its events: keep a copy, `MotionEvent.obtain(event)`, past the callback.
+In an `OnTouchListener`, `getX()` / `getY()` are relative to the receiving view's top-left corner and `getRawX()` / `getRawY()` are screen-absolute, as on Android. All four return `float`; the panel reports whole pixels. A listener also sees one event Android does not send, at the long-press threshold, with an action (0x100) outside Android's range: a `switch` on the action passes over it, and `GestureDetector` turns it into `onLongPress`. `MotionEvent.obtain(downTime, eventTime, action, x, y, metaState)` makes one by hand, for `dispatchTouchEvent` in a test. The event a listener receives is reused for the next one, as Android recycles its events: keep a copy, `MotionEvent.obtain(event)`, past the callback.
 
-## `picodroid.view.OnTouchListener` and `GestureDetector`
+## `View.OnTouchListener` and `GestureDetector`
 
 Install an `OnTouchListener` to receive raw touch events on a single `View`:
 
 ```java
 import picodroid.view.MotionEvent;
-import picodroid.view.OnTouchListener;
 import picodroid.view.View;
 
-view.setOnTouchListener(new OnTouchListener() {
+view.setOnTouchListener(new View.OnTouchListener() {
     public boolean onTouch(View v, MotionEvent e) {
         if (e.getAction() == MotionEvent.ACTION_DOWN) {
             // ...
@@ -934,13 +933,12 @@ A widget that wants a key for itself takes it first through an `OnKeyListener` (
 
 ```java
 import picodroid.view.KeyEvent;
-import picodroid.view.OnKeyListener;
 import picodroid.view.View;
 import picodroid.widget.Button;
 
 Button focus = new Button(this);
 focus.setText("Focus me");
-focus.setOnKeyListener(new OnKeyListener() {
+focus.setOnKeyListener(new View.OnKeyListener() {
     public boolean onKey(View v, int keyCode, KeyEvent event) {
         if (event.getAction() == KeyEvent.ACTION_DOWN
                 && keyCode == KeyEvent.KEYCODE_DPAD_CENTER) {
@@ -1133,9 +1131,9 @@ API and listener that each subclass inherits:
 | Member | Description |
 |--------|-------------|
 | `boolean isChecked()` | Current checked state. |
-| `void setChecked(boolean)` | Set checked state (does not fire the listener). |
-| `void toggle()` | Flip the checked state. On `Switch` and `ToggleButton` only; on a `CheckBox` or `RadioButton` use `setChecked(!isChecked())`. |
-| `setOnCheckedChangeListener(OnCheckedChangeListener)` | `onCheckedChanged(CompoundButton buttonView, boolean isChecked)` fires on user toggle. |
+| `void setChecked(boolean)` | Set the checked state; when that changes it, the listener runs before the call returns, as on Android. |
+| `void toggle()` | `setChecked(!isChecked())`; on a checked `RadioButton` it does nothing. |
+| `setOnCheckedChangeListener(OnCheckedChangeListener)` | `onCheckedChanged(CompoundButton buttonView, boolean isChecked)` fires on every change, the user's or `setChecked`'s. A change the listener makes to the same button does not call it again. |
 
 ### `picodroid.widget.Switch`
 
@@ -1218,7 +1216,7 @@ img.clearColorFilter();
 | `MATRIX` | Unscaled at the top-left: the identity matrix (there is no `setImageMatrix`). |
 | `FIT_START`, `FIT_END` | Drawn as `FIT_CENTER`: LVGL fits an image only around the centre. |
 
-`ScaleType` is a final class of constants rather than an enum (no `values()` or `switch`), like `GradientDrawable.Orientation`; `getScaleType()` returns what was set. `setImageTintList` and `setColorFilter` drive the same LVGL recolour, so the last one set shows; a tint's alpha is the recolour strength (Android's `SRC_IN` would make the image translucent instead).
+`ScaleType` is Android's enum; `getScaleType()` returns what was set. `setImageTintList` and `setColorFilter` drive the same LVGL recolour, so the last one set shows; a tint's alpha is the recolour strength (Android's `SRC_IN` would make the image translucent instead).
 
 Anti-aliased scale and rotation rendering depends on LVGL 9.6.0's `LV_DRAW_SW_SUPPORT_RGB565A8` (enabled in `lv_conf.h`). Without it scaled images render aliased — see [Advanced configuration → lv_conf.h](/reference/advanced-config/#lv_confh).
 
@@ -1447,13 +1445,14 @@ group.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
 | `setOnCheckedChangeListener(RadioGroup.OnCheckedChangeListener)` | `onCheckedChanged(RadioGroup group, int checkedId)`, once per change of selection. |
 
 Listen on the group, not on its buttons: the group puts its own checked-change listener on every
-button it tracks. A checked radio in a group stays checked when tapped again, and
-`RadioButton.setChecked(true)` moves the group's selection, as on Android. A `RadioButton` outside
-a group toggles like a `CheckBox`.
+button it tracks. A checked radio stays checked when tapped again, in a group or out of one, and
+`RadioButton.setChecked(true)` moves the group's selection, as on Android.
 
 ### `picodroid.widget.SeekBar`
 
-A horizontal slider (0–`max`).
+A horizontal slider. As on Android it is a [`ProgressBar`](#picodroidwidgetprogressbar) (through
+`AbsSeekBar`) with a thumb: `getMax`, `setMin`, `incrementProgressBy`, `setProgress(int, boolean)` and
+the progress tints are inherited.
 
 ```java
 import picodroid.widget.SeekBar;
@@ -1467,7 +1466,10 @@ bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
     public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
         Log.i("UI", "progress=" + progress);
     }
-    // onStartTrackingTouch(SeekBar) / onStopTrackingTouch(SeekBar) have default no-op bodies
+
+    public void onStartTrackingTouch(SeekBar seekBar) {}
+
+    public void onStopTrackingTouch(SeekBar seekBar) {}
 });
 ```
 
@@ -1510,11 +1512,12 @@ import picodroid.widget.EditText;
 EditText input = new EditText(this);
 input.setHint("device name");
 input.setText("pico-01");
-String value = input.getText();
+String value = input.getText().toString();
 input.setShowKeyboardOnTouch(false);   // disable system keyboard for this field
 ```
 
-`getText()` returns a `String`. An `EditText` is a `TextView`, as on Android: `setTextSize`,
+`getText()` returns a `picodroid.text.Editable`, as on Android: a `CharSequence` over the field's live
+text whose `append`, `insert`, `delete`, `replace` and `clear` change the field. An `EditText` is a `TextView`, as on Android: `setTextSize`,
 `setTextColor`, `setGravity` and `setSingleLine` reach the field (its text, cursor and hint take
 the face and colour); `setEllipsize` and `setMaxLines` are label concerns and do nothing on one.
 In a layout file `android:textSize`, `textColor`, `gravity` and `singleLine` apply to an
@@ -1522,31 +1525,33 @@ In a layout file `android:textSize`, `textColor`, `gravity` and `singleLine` app
 ring's select and ENTER opens the keyboard.
 
 `addTextChangedListener(TextWatcher)` / `removeTextChangedListener(TextWatcher)` take a
-`picodroid.text.TextWatcher`. Its three callbacks take `String` rather than `CharSequence` /
-`Editable`, and only `afterTextChanged(String s)` is ever called, with the full new text;
-`beforeTextChanged` and `onTextChanged` have empty default bodies and exist so ported code
-compiles. As on Android, `setText` fires the watcher too.
+`picodroid.text.TextWatcher`, with Android's three callbacks. They run together on the main loop's
+next turn, once per turn: keystrokes that arrive closer than that are one change, and
+`beforeTextChanged` cannot act before the change it describes. As on Android, `setText` fires the
+watcher too, and a watcher may edit the `Editable` it is given.
 
 ```java
+import picodroid.text.Editable;
 import picodroid.text.TextWatcher;
 
 input.addTextChangedListener(new TextWatcher() {
-    public void afterTextChanged(String s) { save.setEnabled(s.length() > 0); }
+    public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+    public void onTextChanged(CharSequence s, int start, int before, int count) {}
+    public void afterTextChanged(Editable s) { save.setEnabled(s.length() > 0); }
 });
 ```
 
-#### `OnEditorActionListener`
+#### `TextView.OnEditorActionListener`
 
 Fires when the user presses the keyboard's Done / Send key. Lets you commit the value without the user having to tap elsewhere first.
 
 ```java
-import picodroid.widget.EditText;
-import picodroid.widget.OnEditorActionListener;
 import picodroid.view.KeyEvent;
+import picodroid.widget.TextView;
 
-input.setOnEditorActionListener(new OnEditorActionListener() {
-    public boolean onEditorAction(EditText v, int actionId, KeyEvent event) {
-        save(v.getText());   // event is null for the synthesized soft-keyboard OK
+input.setOnEditorActionListener(new TextView.OnEditorActionListener() {
+    public boolean onEditorAction(TextView v, int actionId, KeyEvent event) {
+        save(v.getText().toString());   // event is null for the synthesized soft-keyboard OK
         return true;         // true = handled, the keyboard stays up; false = it hides as usual
     }
 });

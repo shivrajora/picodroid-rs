@@ -12,7 +12,7 @@ use core::cell::Cell;
 // ── View touch events ───────────────────────────────────────────────────────
 //
 // A ring buffer fed by LVGL trampolines on PRESSED / PRESSING / RELEASED /
-// LONG_PRESSED, each record naming its view by handle. The framework loop
+// PRESS_LOST / LONG_PRESSED, each record naming its view by handle. The framework loop
 // drains the queue, allocates a Java MotionEvent, and invokes
 // `View.fireTouch` on the view the handle table binds to the handle.
 //
@@ -30,7 +30,9 @@ use core::cell::Cell;
 pub(super) const ACTION_DOWN: i32 = 0;
 pub(super) const ACTION_UP: i32 = 1;
 pub(super) const ACTION_MOVE: i32 = 2;
-pub(super) const ACTION_LONG_PRESS: i32 = 3;
+pub(super) const ACTION_CANCEL: i32 = 3;
+/// Not an Android action: outside their range (`MotionEvent.java`).
+pub(super) const ACTION_LONG_PRESS: i32 = 0x100;
 
 #[derive(Copy, Clone)]
 pub struct TouchRecord {
@@ -162,6 +164,16 @@ lv_event_cb! {
     }
 }
 
+// The press left this view without a release: a scrolling ancestor took it.
+lv_event_cb! {
+    pub(super) fn touch_lost_cb(e) {
+        reset_pressing_coalesce();
+        if let Some(rec) = touch_event_record(&e, ACTION_CANCEL) {
+            push_touch(rec);
+        }
+    }
+}
+
 lv_event_cb! {
     pub(super) fn touch_long_press_cb(e) {
         if let Some(rec) = touch_event_record(&e, ACTION_LONG_PRESS) {
@@ -188,7 +200,7 @@ lv_event_cb! {
 }
 
 /// `View.setOnTouchListener`'s widget half: register the LVGL press /
-/// pressing / release / long-press callbacks on `id`'s widget. Idempotent
+/// pressing / release / press-lost / long-press callbacks on `id`'s widget. Idempotent
 /// (a listener set twice attaches each trampoline once) and a no-op for a
 /// released view. The Java receiver is the handle table's binding.
 pub fn attach_touch(id: i32) {
@@ -208,6 +220,7 @@ pub fn attach_touch(id: i32) {
             LV_EVENT_PRESSED,
         ),
         (touch_release_cb, LV_EVENT_RELEASED),
+        (touch_lost_cb, LV_EVENT_PRESS_LOST),
         (touch_long_press_cb, LV_EVENT_LONG_PRESSED),
         (touch_pressing_cb, LV_EVENT_PRESSING),
     ] {

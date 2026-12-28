@@ -23,7 +23,7 @@ import picoenvmonkt.data.LatestReadings
 import picoenvmonkt.util.Formatter
 
 private const val JOIN_WAIT_LIMIT_MS = 30_000L
-private const val RETRY_POLL_MS = 5_000
+private const val RETRY_POLL_MS = 5_000L
 
 /**
  * The platform's time service anchors the wall clock from the network

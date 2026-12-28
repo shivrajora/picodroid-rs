@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package picodroid.text;
 
+import picodroid.annotation.Hide;
+
 /**
  * Text helpers mirroring {@code android.text.TextUtils}: the {@link TruncateAt} kinds that {@link
  * picodroid.widget.TextView#setEllipsize} takes, and {@link #isEmpty}.
@@ -20,6 +22,12 @@ public final class TextUtils {
     MIDDLE,
     END,
     MARQUEE
+  }
+
+  /** {@code s} as the string a widget's native takes; null is the empty string. */
+  @Hide("s.toString()")
+  public static String plain(CharSequence s) {
+    return s == null ? "" : s.toString();
   }
 
   /** Mirrors Android: {@code true} for {@code null} or a zero-length sequence. */

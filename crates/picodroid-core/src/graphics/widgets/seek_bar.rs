@@ -15,29 +15,6 @@ pub fn seek_bar_native_create() -> Result<Option<Value>, JvmError> {
     Ok(Some(Value::Int(lvgl_seek_bar::create())))
 }
 
-pub fn seek_bar_set_max(args: &[Value], objects: &ObjectHeap) -> Result<Option<Value>, JvmError> {
-    let id = extract_native_handle(args, objects)?;
-    let max = match args.get(1) {
-        Some(Value::Int(v)) => *v,
-        _ => return Err(JvmError::InvalidReference),
-    };
-    lvgl_seek_bar::set_max(id, max);
-    Ok(None)
-}
-
-pub fn seek_bar_set_progress(
-    args: &[Value],
-    objects: &ObjectHeap,
-) -> Result<Option<Value>, JvmError> {
-    let id = extract_native_handle(args, objects)?;
-    let progress = match args.get(1) {
-        Some(Value::Int(v)) => *v,
-        _ => return Err(JvmError::InvalidReference),
-    };
-    lvgl_seek_bar::set_progress(id, progress);
-    Ok(None)
-}
-
 pub fn seek_bar_get_progress(
     args: &[Value],
     objects: &ObjectHeap,

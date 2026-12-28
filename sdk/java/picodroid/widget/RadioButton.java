@@ -2,11 +2,12 @@
 package picodroid.widget;
 
 import picodroid.content.Context;
+import picodroid.text.TextUtils;
 
 /**
  * Mirrors {@code android.widget.RadioButton}: a two-state button with a circular indicator. Mutual
- * exclusion is provided by placing RadioButtons inside a {@link RadioGroup} — a standalone
- * RadioButton toggles like a CheckBox, exactly as on Android.
+ * exclusion is provided by placing RadioButtons inside a {@link RadioGroup}. As on Android, the
+ * user can check one but not uncheck it.
  */
 public class RadioButton extends CompoundButton {
   public RadioButton(Context ctx) {
@@ -15,30 +16,22 @@ public class RadioButton extends CompoundButton {
 
   private static native int nativeCreate();
 
-  public native void setText(String text);
+  public void setText(CharSequence text) {
+    nativeSetText(TextUtils.plain(text));
+  }
 
-  /** The group this button was added to, or {@code null}; set by {@link RadioGroup#addView}. */
-  RadioGroup mGroup;
+  private native void nativeSetText(String text);
 
+  /** Mirrors Android: a checked radio button stays checked; its group unchecks it. */
   @Override
-  public native boolean isChecked();
-
-  /**
-   * Checks or unchecks the button. As on Android, checking a button that belongs to a {@link
-   * RadioGroup} unchecks the group's previous selection and moves its checked id.
-   */
-  @Override
-  public void setChecked(boolean checked) {
-    nativeSetChecked(checked);
-    if (mGroup != null) {
-      mGroup.onButtonChecked(this, checked);
+  public void toggle() {
+    if (!isChecked()) {
+      super.toggle();
     }
   }
 
-  /** The widget state alone; the group drives this when it is the one changing the selection. */
-  void setCheckedSilently(boolean checked) {
-    nativeSetChecked(checked);
+  @Override
+  boolean staysChecked() {
+    return true;
   }
-
-  private native void nativeSetChecked(boolean checked);
 }

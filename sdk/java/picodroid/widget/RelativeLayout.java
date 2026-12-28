@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package picodroid.widget;
 
+import picodroid.annotation.Hide;
 import picodroid.content.Context;
 import picodroid.view.Gravity;
 import picodroid.view.View;
@@ -79,6 +80,7 @@ public class RelativeLayout extends ViewGroup {
   }
 
   /** For the inflater's native path, which makes the widget itself ({@link InflaterSupport}). */
+  @Hide("the (Context) constructor")
   protected RelativeLayout(int nativeHandle) {
     super(nativeHandle);
   }

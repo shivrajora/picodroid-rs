@@ -136,7 +136,7 @@ An app that reads raw touch (a drawing pad) says so, and the installer refuses i
 without a panel:
 
 ```xml
-<uses-feature android:name="picodroid.hardware.touchscreen" android:required="true" />
+<uses-feature android:name="android.hardware.touchscreen" android:required="true" />
 ```
 
 The default is not required: the stock widgets work with a finger and with four keys alike.

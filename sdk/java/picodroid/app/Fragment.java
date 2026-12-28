@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package picodroid.app;
 
+import picodroid.annotation.Hide;
 import picodroid.content.Context;
 import picodroid.content.Intent;
 import picodroid.content.res.Resources;
@@ -294,15 +295,15 @@ public class Fragment {
   }
 
   /**
-   * Mirrors Android's {@code setInitialSavedState(SavedState)} with the Bundle {@link
-   * FragmentManager#saveFragmentInstanceState} produced: the next {@link #onCreate} and {@link
-   * #onCreateView} receive it as their saved state. Only before the fragment is added.
+   * Mirrors Android: the state {@link FragmentManager#saveFragmentInstanceState} produced. The next
+   * {@link #onCreate} and {@link #onCreateView} receive it as their saved state. Only before the
+   * fragment is added.
    */
-  public void setInitialSavedState(Bundle state) {
+  public void setInitialSavedState(SavedState state) {
     if (mFragmentManager != null) {
       throw new IllegalStateException("Fragment already added");
     }
-    mSavedFragmentState = state == null || state.isEmpty() ? null : state;
+    mSavedFragmentState = state == null || state.mState.isEmpty() ? null : state.mState;
   }
 
   public final String getTag() {
@@ -367,5 +368,17 @@ public class Fragment {
 
   boolean isInBackStack() {
     return mBackStackNesting > 0;
+  }
+
+  /** Mirrors {@code Fragment.SavedState}: what one fragment saved, for another instance of it. */
+  public static final class SavedState {
+    /** For {@code FragmentStateAdapter}, which stores it in a Bundle of its own. */
+    @Hide("framework-internal")
+    public final Bundle mState;
+
+    @Hide("FragmentManager.saveFragmentInstanceState")
+    public SavedState(Bundle state) {
+      mState = state;
+    }
   }
 }

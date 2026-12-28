@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package picodroid.widget;
 
+import picodroid.text.TextUtils;
 import picodroid.view.View;
 
 /**
@@ -43,13 +44,13 @@ public class Snackbar {
    * screen bottom regardless of parent, but the parameter is captured for future per-container
    * placement. Pass any view from the current Activity (commonly the root layout).
    */
-  public static Snackbar make(View parent, String text, int duration) {
-    return new Snackbar(nativeCreate(text, duration));
+  public static Snackbar make(View parent, CharSequence text, int duration) {
+    return new Snackbar(nativeCreate(TextUtils.plain(text), duration));
   }
 
-  public Snackbar setAction(String label, View.OnClickListener listener) {
+  public Snackbar setAction(CharSequence text, View.OnClickListener listener) {
     this.actionListener = listener;
-    nativeSetAction(nativeHandle, label);
+    nativeSetAction(nativeHandle, TextUtils.plain(text));
     return this;
   }
 

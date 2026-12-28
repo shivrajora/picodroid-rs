@@ -107,7 +107,7 @@
   </xs:complexType>
 
   <xs:complexType name="UsesFeatureType">
-    <!-- e.g. picodroid.hardware.touchscreen, picodroid.hardware.wifi, picodroid.hardware.ethernet -->
+    <!-- e.g. android.hardware.touchscreen, android.hardware.wifi, android.hardware.ethernet -->
     <xs:attribute ref="android:name" use="required"/>
     <xs:attribute ref="android:required" use="optional"/>
   </xs:complexType>

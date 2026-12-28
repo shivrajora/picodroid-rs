@@ -2,6 +2,9 @@
 package picodroid.widget;
 
 import picodroid.content.Context;
+import picodroid.text.Editable;
+import picodroid.text.TextUtils;
+import picodroid.text.TextWatcher;
 
 /**
  * Single-line text input. Tapping pops up the system soft keyboard by default; opt-out via {@link
@@ -19,9 +22,12 @@ import picodroid.content.Context;
  */
 public class EditText extends TextView {
 
-  private OnEditorActionListener editorActionListener;
-  private picodroid.text.TextWatcher[] watchers;
+  private TextView.OnEditorActionListener editorActionListener;
+  private TextWatcher[] watchers;
   private int watcherCount;
+
+  /** {@link #getText()}'s view of this field, made on first use. */
+  private Editable editable;
 
   public EditText(Context ctx) {
     super(ctx, nativeCreate());
@@ -39,13 +45,28 @@ public class EditText extends TextView {
    * equals what the label layer last saw.
    */
   @Override
-  public native void setText(String text);
+  public void setText(CharSequence text) {
+    nativeSetText(TextUtils.plain(text));
+  }
 
-  /** Mirrors Android's {@code getText()}, narrowed to {@link String}: what the field holds now. */
+  private native void nativeSetText(String text);
+
+  /** Mirrors Android's {@code getText()}: the field's text, live and changeable. */
   @Override
-  public native String getText();
+  public Editable getText() {
+    if (editable == null) {
+      editable = new FieldText(this);
+    }
+    return editable;
+  }
 
-  public native void setHint(String hint);
+  native String nativeGetText();
+
+  public void setHint(CharSequence hint) {
+    nativeSetHint(TextUtils.plain(hint));
+  }
+
+  private native void nativeSetHint(String hint);
 
   /**
    * Toggle whether tapping this EditText pops up the system soft keyboard. Default {@code true}.
@@ -67,7 +88,7 @@ public class EditText extends TextView {
    * Register a listener for the system keyboard's OK / Enter key. Pass {@code null} to clear; in
    * that case the keyboard falls back to its default auto-dismiss behavior.
    */
-  public void setOnEditorActionListener(OnEditorActionListener listener) {
+  public void setOnEditorActionListener(TextView.OnEditorActionListener listener) {
     this.editorActionListener = listener;
     nativeRegisterEditorActionListener();
   }
@@ -87,19 +108,21 @@ public class EditText extends TextView {
   private native void nativeRegisterEditorActionListener();
 
   /**
-   * Mirrors {@code android.widget.TextView#addTextChangedListener}. Only {@code afterTextChanged}
-   * fires on picodroid — see {@link picodroid.text.TextWatcher} for the divergences. As on Android,
-   * {@link #setText} also triggers the watcher.
+   * Mirrors {@code android.widget.TextView#addTextChangedListener}. As on Android, {@link #setText}
+   * also triggers the watcher; see {@link TextWatcher} for when the callbacks run.
    */
-  public void addTextChangedListener(picodroid.text.TextWatcher watcher) {
+  public void addTextChangedListener(TextWatcher watcher) {
     if (watcher == null) {
       return;
     }
+    if (watcherCount == 0) {
+      mText = nativeGetText(); // what the first change is measured against
+    }
     if (watchers == null) {
-      watchers = new picodroid.text.TextWatcher[2];
+      watchers = new TextWatcher[2];
     }
     if (watcherCount == watchers.length) {
-      picodroid.text.TextWatcher[] bigger = new picodroid.text.TextWatcher[watchers.length * 2];
+      TextWatcher[] bigger = new TextWatcher[watchers.length * 2];
       System.arraycopy(watchers, 0, bigger, 0, watcherCount);
       watchers = bigger;
     }
@@ -108,7 +131,7 @@ public class EditText extends TextView {
   }
 
   /** Mirrors {@code android.widget.TextView#removeTextChangedListener}. */
-  public void removeTextChangedListener(picodroid.text.TextWatcher watcher) {
+  public void removeTextChangedListener(TextWatcher watcher) {
     for (int i = 0; i < watcherCount; i++) {
       if (watchers[i] == watcher) {
         for (int j = i; j < watcherCount - 1; j++) {
@@ -123,15 +146,37 @@ public class EditText extends TextView {
   /**
    * Invoked from native code when the textarea content changed. Re-reads the current text once and
    * fans it out — the native queue carries only the widget handle, so a burst of keystrokes
-   * coalesces into one callback with the final text.
+   * coalesces into one callback with the final text. What changed is worked out against the text
+   * last reported.
    */
   void fireTextChanged() {
     if (watcherCount == 0) {
       return;
     }
-    String text = getText();
+    String before = mText;
+    String now = nativeGetText();
+    mText = now;
+    int shorter = Math.min(before.length(), now.length());
+    int start = 0;
+    while (start < shorter && before.charAt(start) == now.charAt(start)) {
+      start++;
+    }
+    int same = 0; // the unchanged tail
+    while (same < shorter - start
+        && before.charAt(before.length() - 1 - same) == now.charAt(now.length() - 1 - same)) {
+      same++;
+    }
+    int removed = before.length() - same - start;
+    int added = now.length() - same - start;
+    if (removed == 0 && added == 0) {
+      return; // changed and changed back within the turn
+    }
+    Editable text = getText();
     for (int i = 0; i < watcherCount; i++) {
-      watchers[i].afterTextChanged(text);
+      TextWatcher w = watchers[i];
+      w.beforeTextChanged(before, start, removed, added);
+      w.onTextChanged(now, start, removed, added);
+      w.afterTextChanged(text);
     }
   }
 

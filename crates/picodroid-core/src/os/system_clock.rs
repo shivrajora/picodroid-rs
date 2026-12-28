@@ -16,7 +16,7 @@ use crate::hal::system_clock as platform;
 /// porting guide saying so. Shared code asking `stop_requested()` is the same
 /// question asked once.
 pub fn sleep(args: &[Value]) -> Result<Option<Value>, JvmError> {
-    let Some(Value::Int(n)) = args.first() else {
+    let Some(Value::Long(n)) = args.first() else {
         return Err(JvmError::InvalidReference);
     };
     let Some(ms) = sleep_millis(*n) else {
@@ -32,8 +32,9 @@ pub fn sleep(args: &[Value]) -> Result<Option<Value>, JvmError> {
 /// The platform sleep to issue for `SystemClock.sleep(ms)`, or `None` for a
 /// sleep that must return immediately. Android returns at once for a zero or
 /// negative argument; a plain `as u32` turned `sleep(-1)` into 49.7 days.
-fn sleep_millis(ms: i32) -> Option<u32> {
-    u32::try_from(ms).ok().filter(|&ms| ms > 0)
+fn sleep_millis(ms: i64) -> Option<u32> {
+    // Past 49 days, 49 days: the seam counts in a `u32`.
+    (ms > 0).then(|| u32::try_from(ms).unwrap_or(u32::MAX))
 }
 
 #[cfg(test)]
@@ -43,10 +44,11 @@ mod tests {
     #[test]
     fn negative_and_zero_sleeps_return_immediately() {
         assert_eq!(sleep_millis(-1), None);
-        assert_eq!(sleep_millis(i32::MIN), None);
+        assert_eq!(sleep_millis(i64::MIN), None);
         assert_eq!(sleep_millis(0), None);
         assert_eq!(sleep_millis(5), Some(5));
-        assert_eq!(sleep_millis(i32::MAX), Some(i32::MAX as u32));
+        assert_eq!(sleep_millis(i32::MAX as i64), Some(i32::MAX as u32));
+        assert_eq!(sleep_millis(i64::MAX), Some(u32::MAX));
     }
 }
 

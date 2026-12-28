@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package picodroid.widget;
 
+import picodroid.annotation.Hide;
 import picodroid.content.Context;
 import picodroid.content.res.Resources;
 import picodroid.text.TextUtils;
 import picodroid.util.TypedValue;
 import picodroid.view.Gravity;
+import picodroid.view.KeyEvent;
 import picodroid.view.View;
 
 public class TextView extends View {
@@ -68,11 +70,13 @@ public class TextView extends View {
    * For subclasses whose native object is not a bare label ({@link Button}: a button with a child
    * label) — they create their own object and hand the handle up.
    */
+  @Hide("the (Context) constructor")
   protected TextView(int nativeHandle) {
     super(nativeHandle);
   }
 
   /** {@link #TextView(int)} with the {@link Context} the subclass was made with. */
+  @Hide("the (Context) constructor")
   protected TextView(Context ctx, int nativeHandle) {
     super(ctx, nativeHandle);
   }
@@ -89,8 +93,8 @@ public class TextView extends View {
     setText(getContext().getString(resid));
   }
 
-  public void setText(String text) {
-    String next = text == null ? "" : text;
+  public void setText(CharSequence text) {
+    String next = TextUtils.plain(text);
     if (next.equals(mText)) {
       return;
     }
@@ -348,4 +352,14 @@ public class TextView extends View {
   }
 
   private native void nativeSetLineMode(int ellipsize, int maxLines, boolean singleLine);
+
+  /** Mirrors {@code android.widget.TextView.OnEditorActionListener}: the keyboard's OK / Enter. */
+  public interface OnEditorActionListener {
+    /**
+     * Return {@code true} to signal that the listener handled the action and the system should
+     * suppress its default dismiss; {@code false} lets the keyboard hide as usual. {@code actionId}
+     * is one of {@link picodroid.view.inputmethod.EditorInfo}'s; {@code event} is always null.
+     */
+    boolean onEditorAction(TextView v, int actionId, KeyEvent event);
+  }
 }

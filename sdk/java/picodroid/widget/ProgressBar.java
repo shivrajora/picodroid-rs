@@ -2,6 +2,7 @@
 package picodroid.widget;
 
 import picodroid.R;
+import picodroid.annotation.Hide;
 import picodroid.content.Context;
 import picodroid.content.res.ColorStateList;
 import picodroid.graphics.Theme;
@@ -30,7 +31,7 @@ public class ProgressBar extends View {
   private int max = 100;
 
   /** Stays 0 while indeterminate, so {@link #getProgress()} is 0 there, as on Android. */
-  private int progress;
+  int progress;
 
   /** The spinner; fixed at construction: LVGL can't morph an lv_bar into an lv_spinner. */
   private boolean indeterminate;
@@ -71,10 +72,12 @@ public class ProgressBar extends View {
    * Adopts a widget a subclass created — {@link CircularProgressIndicator} passes its {@code
    * lv_arc} here so the LVGL bar is never built for it.
    */
+  @Hide("the (Context) constructor")
   protected ProgressBar(int nativeHandle) {
     super(nativeHandle);
   }
 
+  @Hide("the (Context) constructor")
   protected ProgressBar(Context ctx, int nativeHandle) {
     super(ctx, nativeHandle);
   }
@@ -129,7 +132,7 @@ public class ProgressBar extends View {
   }
 
   public final void incrementProgressBy(int diff) {
-    setProgress(progress + diff);
+    setProgress(getProgress() + diff);
   }
 
   /**

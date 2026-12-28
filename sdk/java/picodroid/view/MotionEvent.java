@@ -1,17 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package picodroid.view;
 
+import picodroid.annotation.Hide;
+
 public class MotionEvent {
   public static final int ACTION_DOWN = 0;
   public static final int ACTION_UP = 1;
   public static final int ACTION_MOVE = 2;
 
+  /** The gesture went to another view, as when a list starts to scroll under the finger. */
+  public static final int ACTION_CANCEL = 3;
+
   /**
-   * picodroid extension (not in Android): synthetic event delivered when LVGL detects a long press
-   * — fires *while the finger is still down*, before the eventual ACTION_UP. GestureDetector uses
-   * this to call onLongPress at the canonical 400 ms LVGL threshold.
+   * Not in Android: a synthetic event at LVGL's long-press threshold, while the finger is still
+   * down. It is how {@link GestureDetector} calls {@code onLongPress} when it has no timer; outside
+   * the range of Android's actions, so a listener's {@code switch} passes over it.
    */
-  public static final int ACTION_LONG_PRESS = 3;
+  @Hide("GestureDetector.OnGestureListener.onLongPress")
+  public static final int ACTION_LONG_PRESS = 0x100;
 
   // View-relative coordinates (Android's getX/getY): the touch point offset
   // by the receiving view's top-left.
@@ -66,26 +72,25 @@ public class MotionEvent {
   }
 
   /**
-   * X relative to the receiving view's left edge. Mirrors {@code android.view.MotionEvent#getX()}.
-   * Picodroid divergence: Android returns a float; picodroid uses int (no sub-pixel touch on a
-   * resistive panel).
+   * X relative to the receiving view's left edge. A float, as on Android; the panel reports whole
+   * pixels.
    */
-  public int getX() {
+  public final float getX() {
     return x;
   }
 
-  /** Y relative to the receiving view's top edge. Mirrors {@code MotionEvent#getY()}. */
-  public int getY() {
+  /** Y relative to the receiving view's top edge. */
+  public final float getY() {
     return y;
   }
 
-  /** Screen-absolute X. Mirrors {@code android.view.MotionEvent#getRawX()}. */
-  public int getRawX() {
+  /** Screen-absolute X. */
+  public final float getRawX() {
     return rawX;
   }
 
-  /** Screen-absolute Y. Mirrors {@code android.view.MotionEvent#getRawY()}. */
-  public int getRawY() {
+  /** Screen-absolute Y. */
+  public final float getRawY() {
     return rawY;
   }
 

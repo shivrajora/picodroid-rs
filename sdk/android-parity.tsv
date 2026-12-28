@@ -62,7 +62,7 @@ android.view.View	picodroid/view/View	partial	geometry, listeners, animate, onDr
 android.view.ViewGroup	picodroid/view/ViewGroup	partial	addView / removeView / getChildAt, onLayout for subclasses; removeView frees the widget; no onInterceptTouchEvent
 android.view.ViewParent	picodroid/view/ViewParent	partial
 android.view.ViewPropertyAnimator	picodroid/view/ViewPropertyAnimator	partial	alpha, translation, rotation, scale, duration, interpolator, withEndAction
-android.view.MotionEvent	picodroid/view/MotionEvent	partial	int coordinates; single touch; ACTION_LONG_PRESS addition
+android.view.MotionEvent	picodroid/view/MotionEvent	partial	single touch; a long-press action of its own
 android.view.GestureDetector	picodroid/view/GestureDetector	partial	Android's listener and onTouchEvent; no double tap; timers on mainScheduledExecutor
 android.view.KeyEvent	picodroid/view/KeyEvent	partial	D-pad, BACK, HOME, A/B/X/Y constants, tracking, repeat; no meta state or characters
 android.view.KeyCharacterMap	picodroid/view/KeyCharacterMap	partial	deviceHasKey(s) only
@@ -72,10 +72,11 @@ android.view.ViewConfiguration	picodroid/view/ViewConfiguration	partial	three ti
 android.view.LayoutInflater	picodroid/view/LayoutInflater	partial	compiled layouts; Factory for custom views; no <merge>, Factory2
 androidx.asynclayoutinflater.view.AsyncLayoutInflater	picodroid/view/AsyncLayoutInflater	partial	main-thread slices
 android.view.Gravity	picodroid/view/Gravity	live
-android.view.View.OnKeyListener	picodroid/view/OnKeyListener	live	top-level interface in picodroid.view
-android.view.View.OnTouchListener	picodroid/view/OnTouchListener	live	top-level interface in picodroid.view
+android.view.View.OnKeyListener	picodroid/view/View	live
+android.view.View.OnTouchListener	picodroid/view/View	live
 android.view.InflateException	picodroid/view/InflateException	live
 android.view.inputmethod.EditorInfo	picodroid/view/inputmethod/EditorInfo	partial	IME_ACTION_DONE only
+android.animation.TimeInterpolator	picodroid/animation/TimeInterpolator	live
 android.view.animation.Interpolator	picodroid/view/animation/Interpolator	live
 android.view.animation.LinearInterpolator	picodroid/view/animation/LinearInterpolator	live
 android.view.animation.AccelerateInterpolator	picodroid/view/animation/AccelerateInterpolator	live
@@ -88,10 +89,11 @@ android.view.SurfaceView	-	out-of-scope	no pixel buffers
 android.view.WindowManager	-	out-of-scope	one window per app
 android.view.Window	-	missing	no window flags, no title bar control
 android.view.accessibility.AccessibilityEvent	-	out-of-scope
-android.widget.TextView	picodroid/widget/TextView	partial	String text; sizes snap to compiled faces; vertical gravity not drawn
+android.widget.TextView	picodroid/widget/TextView	partial	no spans; sizes snap to compiled faces; vertical gravity not drawn
 android.widget.Button	picodroid/widget/Button	live
-android.widget.EditText	picodroid/widget/EditText	partial	single-line; getText() is String; only afterTextChanged fires
-android.text.TextWatcher	picodroid/text/TextWatcher	partial	String arguments; only afterTextChanged
+android.widget.EditText	picodroid/widget/EditText	partial	single-line; no selection
+android.text.TextWatcher	picodroid/text/TextWatcher	partial	the three callbacks run together, after the change
+android.text.Editable	picodroid/text/Editable	partial	no spans or filters
 android.text.InputType	picodroid/text/InputType	partial	class picks the keyboard; password masks
 android.text.TextUtils	picodroid/text/TextUtils	partial
 android.widget.LinearLayout	picodroid/widget/LinearLayout	partial	orientation, gravity, weights, margins; no weightSum, dividers
@@ -100,21 +102,22 @@ android.widget.RelativeLayout	picodroid/widget/RelativeLayout	partial	the layout
 android.widget.GridLayout	picodroid/widget/GridLayout	partial	rows, columns, spans on LVGL's grid
 android.widget.ScrollView	picodroid/widget/ScrollView	live
 android.widget.Toolbar	picodroid/widget/Toolbar	partial	title, subtitle, navigation listener and icon, own menu (getMenu, OnMenuItemClickListener) or the options menu as action bar; no inflateMenu, action icons, XML
-android.widget.ImageView	picodroid/widget/ImageView	partial	ScaleType constants class; FIT_START/FIT_END draw as FIT_CENTER; one recolour
+android.widget.ImageView	picodroid/widget/ImageView	partial	FIT_START/FIT_END draw as FIT_CENTER; one recolour
 android.widget.Switch	picodroid/widget/Switch	live
-android.widget.CheckBox	picodroid/widget/CheckBox	partial	no toggle()
-android.widget.ToggleButton	picodroid/widget/ToggleButton	partial	no on / off text
-android.widget.RadioButton	picodroid/widget/RadioButton	partial	no toggle()
+android.widget.CheckBox	picodroid/widget/CheckBox	partial	no text styling: not a Button
+android.widget.ToggleButton	picodroid/widget/ToggleButton	partial	no getters for the on / off text
+android.widget.RadioButton	picodroid/widget/RadioButton	partial	no text styling: not a Button
 android.widget.RadioGroup	picodroid/widget/RadioGroup	partial	check, clearCheck, listener
-android.widget.CompoundButton	picodroid/widget/CompoundButton	partial	setChecked does not fire the listener
-android.widget.TextView.OnEditorActionListener	picodroid/widget/OnEditorActionListener	partial	top-level interface taking the EditText
+android.widget.CompoundButton	picodroid/widget/CompoundButton	partial	extends View, not Button
+android.widget.TextView.OnEditorActionListener	picodroid/widget/TextView	live	set on EditText
 android.widget.ProgressBar	picodroid/widget/ProgressBar	partial	mode is the style's; setIndeterminate(true) on a bar throws
-android.widget.SeekBar	picodroid/widget/SeekBar	partial	not a ProgressBar subclass
+android.widget.SeekBar	picodroid/widget/SeekBar	partial	no thumb drawable or tint
+android.widget.AbsSeekBar	picodroid/widget/AbsSeekBar	partial
 android.widget.Toast	picodroid/widget/Toast	partial	no setGravity, setView
 android.widget.Spinner	picodroid/widget/Spinner	partial	toString() rows; setItems addition
 android.widget.NumberPicker	picodroid/widget/NumberPicker	partial	stepped box, not a wheel
 android.widget.DatePicker	picodroid/widget/DatePicker	partial	calendar; no min / max, spinner mode
-android.widget.TimePicker	picodroid/widget/TimePicker	partial	rollers; setTime in place of setHour / setMinute
+android.widget.TimePicker	picodroid/widget/TimePicker	partial	rollers
 android.widget.ListView	picodroid/widget/ListView	partial	recycles a window of rows; rows share one height; no headers, choice modes, dividers
 android.widget.AdapterView	picodroid/widget/AdapterView	partial	ListView rows reach onItemClick as view; Spinner passes null; no OnItemLongClickListener
 android.widget.Adapter	picodroid/widget/Adapter	partial
@@ -143,7 +146,7 @@ android.graphics.Canvas	picodroid/graphics/Canvas	partial	recorded display list;
 android.graphics.Paint	picodroid/graphics/Paint	partial	colour, style, stroke, text size and align; no shaders, typefaces
 android.graphics.drawable.Drawable	picodroid/graphics/drawable/Drawable	partial	what setBackground accepts; no draw(Canvas)
 android.graphics.drawable.BitmapDrawable	picodroid/graphics/drawable/BitmapDrawable	partial	the launcher icon type
-android.graphics.drawable.GradientDrawable	picodroid/graphics/drawable/GradientDrawable	partial	rectangle only; two-colour axis-aligned gradients; Orientation not an enum
+android.graphics.drawable.GradientDrawable	picodroid/graphics/drawable/GradientDrawable	partial	rectangle only; two-colour axis-aligned gradients
 android.graphics.Bitmap	-	out-of-scope	no pixel buffers: a full-screen bitmap is 150 KB of RAM
 android.graphics.Path	-	missing
 android.graphics.Rect	-	missing
@@ -280,4 +283,5 @@ java.net.HttpOutputStream	java/net/HttpOutputStream	addition
 java.net.SocketInputStream	java/net/SocketInputStream	addition	
 java.net.SocketOutputStream	java/net/SocketOutputStream	addition	
 picodroid.view.OnSwipeListener	picodroid/view/OnSwipeListener	addition	View.setOnSwipeListener
+picodroid.widget.FieldText	picodroid/widget/FieldText	addition	EditText.getText()'s Editable
 picodroid.widget.InflaterSupport	picodroid/widget/InflaterSupport	addition	inflater plumbing

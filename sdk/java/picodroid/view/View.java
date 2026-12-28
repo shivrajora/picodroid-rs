@@ -2,6 +2,7 @@
 package picodroid.view;
 
 import java.util.concurrent.Executor;
+import picodroid.annotation.Hide;
 import picodroid.concurrent.AppExecutors;
 import picodroid.content.Context;
 import picodroid.content.res.ColorStateList;
@@ -18,12 +19,8 @@ public class View {
   /** This view is invisible and takes no layout space. Matches Android's value. */
   public static final int GONE = 0x00000008;
 
-  /**
-   * Mirrors Android's {@code ViewGroup.LayoutParams.WRAP_CONTENT}. Passed to {@link #setSize}, the
-   * view sizes itself to fit its children. Maps to LVGL's {@code LV_SIZE_CONTENT} at the FFI
-   * boundary.
-   */
-  public static final int WRAP_CONTENT = -2;
+  /** {@code ViewGroup.LayoutParams.WRAP_CONTENT}, which is what an app names. */
+  static final int WRAP_CONTENT = -2;
 
   /** Swipe-direction constants matching LVGL's {@code lv_dir_t}. */
   public static final int SWIPE_LEFT = 1;
@@ -101,6 +98,7 @@ public class View {
   /** The main thread's executor, shared by every view that draws. */
   private static Executor sMainExecutor;
 
+  @Hide("framework-internal")
   protected View(int nativeHandle) {
     this.nativeHandle = nativeHandle;
   }
@@ -109,6 +107,7 @@ public class View {
    * For a subclass whose widget is made natively: the handle and the {@link Context} it was made
    * with, which {@link #getContext} answers.
    */
+  @Hide("framework-internal")
   protected View(Context context, int nativeHandle) {
     this.nativeHandle = nativeHandle;
     mContext = context;
@@ -635,6 +634,7 @@ public class View {
   /**
    * {@code TextView.setMaxWidth}'s ceiling, declared here because the renderer's op is a View's.
    */
+  @Hide("framework-internal")
   protected native void nativeSetMaxWidth(int maxWidth);
 
   /**
@@ -1185,9 +1185,15 @@ public class View {
   /**
    * Synthesize a click event. Equivalent to {@code android.view.View#performClick()} — invokes the
    * registered {@link OnClickListener} without requiring a real touch. Useful for scripted UI
-   * flows, accessibility, and headless end-to-end tests.
+   * flows, accessibility, and headless end-to-end tests. Returns whether a listener was there to
+   * hear it.
    */
-  public native void performClick();
+  public boolean performClick() {
+    nativePerformClick();
+    return onClickListener != null;
+  }
+
+  private native void nativePerformClick();
 
   /**
    * Synthesize a long-click. Mirrors {@code android.view.View#performLongClick()} — invokes the
@@ -1210,5 +1216,23 @@ public class View {
    */
   public ViewPropertyAnimator animate() {
     return new ViewPropertyAnimator(this);
+  }
+
+  /**
+   * Mirrors {@code android.view.View.OnKeyListener}: a hardware key, delivered to the focused view
+   * before the Activity's {@code onKeyDown} / {@code onKeyUp}. {@code keyCode} is {@link
+   * KeyEvent#getKeyCode()} as on Android, for the usual {@code switch (keyCode)}.
+   */
+  public interface OnKeyListener {
+    boolean onKey(View v, int keyCode, KeyEvent event);
+  }
+
+  /** Mirrors {@code android.view.View.OnTouchListener}. */
+  public interface OnTouchListener {
+    /**
+     * Called when a touch event lands on the registered View. Return {@code true} when the event
+     * was consumed: the click it would end in is then suppressed.
+     */
+    boolean onTouch(View v, MotionEvent event);
   }
 }

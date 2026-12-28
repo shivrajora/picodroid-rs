@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package picodroid.widget;
 
+import picodroid.annotation.Hide;
 import picodroid.content.Context;
 import picodroid.view.View;
 
@@ -20,6 +21,10 @@ public class RadioGroup extends LinearLayout {
   private RadioButton[] buttons = new RadioButton[4];
   private int buttonCount;
   private int checkedId = View.NO_ID;
+
+  /** {@link #select} is changing the buttons: their own changes are not selections. */
+  private boolean mSelecting;
+
   private OnCheckedChangeListener onCheckedChangeListener;
 
   public RadioGroup(Context ctx) {
@@ -27,6 +32,7 @@ public class RadioGroup extends LinearLayout {
   }
 
   /** For the inflater's native path, which makes the widget itself ({@link InflaterSupport}). */
+  @Hide("the (Context) constructor")
   protected RadioGroup(int nativeHandle) {
     super(nativeHandle);
   }
@@ -36,7 +42,7 @@ public class RadioGroup extends LinearLayout {
    * the inflater and LinearLayout callers do) is tracked like one added bare.
    */
   @Override
-  protected void onViewAdded(View child) {
+  public void onViewAdded(View child) {
     if (child instanceof RadioButton) {
       track((RadioButton) child);
     }
@@ -52,23 +58,12 @@ public class RadioGroup extends LinearLayout {
       buttons = bigger;
     }
     buttons[buttonCount++] = button;
-    button.mGroup = this;
+    // Android's CheckedStateTracker: a newly checked button unchecks the previous selection and
+    // becomes the checked id; an unchecked one leaves the id where it was.
     button.setOnCheckedChangeWidgetListener(
         (buttonView, isChecked) -> {
-          if (isChecked) {
-            // Uncheck the previous selection without re-firing (setChecked
-            // flips LVGL state silently), then record + notify once.
-            if (checkedId != View.NO_ID && checkedId != buttonView.getId()) {
-              RadioButton prev = findButton(checkedId);
-              if (prev != null) {
-                prev.setChecked(false);
-              }
-            }
-            setCheckedId(buttonView.getId());
-          } else if (buttonView.getId() == checkedId) {
-            // Radios don't un-check on re-tap (LVGL checkboxes toggle;
-            // Android radios latch) — restore the checked state silently.
-            ((RadioButton) buttonView).setChecked(true);
+          if (isChecked && !mSelecting) {
+            select(buttonView.getId());
           }
         });
     if (button.isChecked()) {
@@ -104,40 +99,29 @@ public class RadioGroup extends LinearLayout {
     if (id == checkedId) {
       return;
     }
+    if (findButton(id) != null) {
+      select(id);
+    }
+  }
+
+  /** Makes {@code id} the one checked button and reports it once. */
+  private void select(int id) {
+    mSelecting = true;
     RadioButton prev = findButton(checkedId);
-    if (prev != null) {
-      prev.setCheckedSilently(false);
+    if (prev != null && checkedId != id) {
+      prev.setChecked(false);
     }
     RadioButton next = findButton(id);
     if (next != null) {
-      next.setCheckedSilently(true);
-      setCheckedId(id);
+      next.setChecked(true);
     }
+    mSelecting = false;
+    setCheckedId(id);
   }
 
   /** Mirrors {@code RadioGroup#clearCheck()}: uncheck everything, listener fires with NO_ID. */
   public void clearCheck() {
-    RadioButton prev = findButton(checkedId);
-    if (prev != null) {
-      prev.setCheckedSilently(false);
-    }
-    setCheckedId(View.NO_ID);
-  }
-
-  /**
-   * A member button was checked or unchecked through {@link RadioButton#setChecked}. Mirrors
-   * Android's {@code CheckedStateTracker}: a newly checked button unchecks the previous selection
-   * and becomes the checked id; unchecking leaves the id where it was.
-   */
-  void onButtonChecked(RadioButton button, boolean checked) {
-    if (!checked || button.getId() == checkedId) {
-      return;
-    }
-    RadioButton prev = findButton(checkedId);
-    if (prev != null) {
-      prev.setCheckedSilently(false);
-    }
-    setCheckedId(button.getId());
+    select(View.NO_ID);
   }
 
   /** Mirrors {@code RadioGroup#getCheckedRadioButtonId()}; {@link View#NO_ID} when none. */

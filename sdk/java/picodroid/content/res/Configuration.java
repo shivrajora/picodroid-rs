@@ -129,14 +129,6 @@ public final class Configuration {
   }
 
   /**
-   * Mirrors Android: whether the window is at least {@code w} by {@code h} dp — the test a layout
-   * makes before choosing a two-column arrangement.
-   */
-  public boolean isLayoutSizeAtLeast(int w, int h) {
-    return screenWidthDp >= w && screenHeightDp >= h;
-  }
-
-  /**
    * The configuration this app runs with. Not an Android API: {@link Resources#getConfiguration()}
    * is the way to it.
    */

@@ -18,7 +18,12 @@ pub enum LogLevel {
 
 /// Native implementation of `picodroid.util.Log.{v,d,i,w,e}(String tag, String msg)`.
 /// Resolves both string references and emits a log line at `level`.
-pub fn log(level: LogLevel, args: &[Value], strings: &StringTable) -> Result<(), JvmError> {
+/// `Log.v/d/i/w/e(String, String)`. Returns the bytes written, as Android's do.
+pub fn log(
+    level: LogLevel,
+    args: &[Value],
+    strings: &StringTable,
+) -> Result<Option<Value>, JvmError> {
     let tag = resolve(args.first().copied().unwrap_or(Value::Null), strings)?;
     let msg = resolve(args.get(1).copied().unwrap_or(Value::Null), strings)?;
     #[cfg(not(feature = "sim"))]
@@ -34,7 +39,7 @@ pub fn log(level: LogLevel, args: &[Value], strings: &StringTable) -> Result<(),
         let _ = level;
         println!("[{}] {}", tag, msg);
     }
-    Ok(())
+    Ok(Some(Value::Int((tag.len() + msg.len()) as i32)))
 }
 
 fn resolve(v: Value, strings: &StringTable) -> Result<&str, JvmError> {

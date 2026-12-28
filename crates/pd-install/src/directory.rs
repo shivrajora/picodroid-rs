@@ -84,7 +84,7 @@ pub trait PackageDirectory {
     fn installed_count(&self) -> u32;
 
     /// Whether the board has `feature`, by the name
-    /// `PackageManager.hasSystemFeature` uses (`picodroid.hardware.touchscreen`,
+    /// `PackageManager.hasSystemFeature` uses (`android.hardware.touchscreen`,
     /// …). The installer refuses an app whose manifest requires one the
     /// board lacks (`requires-features`). A directory that cannot say
     /// answers yes.

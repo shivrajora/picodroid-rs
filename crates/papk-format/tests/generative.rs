@@ -152,7 +152,7 @@ fn gen_spec(rng: &mut XorShift, max_class_blob: usize, max_asset_data: usize) ->
     });
     let design =
         (rng.below(2) == 1).then(|| (240 + rng.below(81) as u16, 240 + rng.below(241) as u16));
-    let features = (rng.below(2) == 1).then(|| "picodroid.hardware.touchscreen".to_string());
+    let features = (rng.below(2) == 1).then(|| "android.hardware.touchscreen".to_string());
     GenSpec {
         entry_kind,
         entry,

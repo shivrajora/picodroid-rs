@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package picodroid.widget;
 
+import picodroid.annotation.Hide;
 import picodroid.content.Context;
 import picodroid.content.res.ColorStateList;
 import picodroid.graphics.drawable.Drawable;
@@ -20,35 +21,31 @@ import picodroid.view.View;
  * setAdjustViewBounds} or tint mode.
  */
 public class ImageView extends View {
-  /**
-   * Mirrors {@code android.widget.ImageView.ScaleType}: how the image fits the view. A final class
-   * of constants rather than an enum (no {@code values()} or {@code switch}): an enum's tables
-   * would cost flash on every board.
-   */
-  public static final class ScaleType {
+  /** Mirrors {@code android.widget.ImageView.ScaleType}: how the image fits the view. */
+  public enum ScaleType {
     /** Unscaled at the top-left: the identity image matrix. */
-    public static final ScaleType MATRIX = new ScaleType(8);
+    MATRIX(8),
 
     /** Stretched to the view's width and height, aspect not kept. */
-    public static final ScaleType FIT_XY = new ScaleType(2);
+    FIT_XY(2),
 
     /** As {@link #FIT_CENTER} here; Android aligns the fitted image to the top-left. */
-    public static final ScaleType FIT_START = new ScaleType(6);
+    FIT_START(6),
 
     /** Scaled, aspect kept, to fit inside the view, and centred. The default. */
-    public static final ScaleType FIT_CENTER = new ScaleType(0);
+    FIT_CENTER(0),
 
     /** As {@link #FIT_CENTER} here; Android aligns the fitted image to the bottom-right. */
-    public static final ScaleType FIT_END = new ScaleType(7);
+    FIT_END(7),
 
     /** Unscaled and centred; clipped when larger than the view. */
-    public static final ScaleType CENTER = new ScaleType(4);
+    CENTER(4),
 
     /** Scaled, aspect kept, to cover the view, and centred; the overflow is clipped. */
-    public static final ScaleType CENTER_CROP = new ScaleType(1);
+    CENTER_CROP(1),
 
     /** Centred, and scaled down to fit when larger than the view; never scaled up. */
-    public static final ScaleType CENTER_INSIDE = new ScaleType(5);
+    CENTER_INSIDE(5);
 
     /**
      * The code the layout compiler writes for {@code android:scaleType} and the runtime maps to an
@@ -56,7 +53,7 @@ public class ImageView extends View {
      */
     final int code;
 
-    private ScaleType(int code) {
+    ScaleType(int code) {
       this.code = code;
     }
   }
@@ -69,6 +66,7 @@ public class ImageView extends View {
   }
 
   /** For the inflater's native path, which makes the widget itself ({@link InflaterSupport}). */
+  @Hide("the (Context) constructor")
   protected ImageView(int nativeHandle) {
     super(nativeHandle);
   }

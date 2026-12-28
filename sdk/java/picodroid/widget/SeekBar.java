@@ -2,48 +2,64 @@
 package picodroid.widget;
 
 import picodroid.content.Context;
-import picodroid.view.View;
 
-public class SeekBar extends View {
+/**
+ * Mirrors {@code android.widget.SeekBar}: a {@link ProgressBar} with a thumb. The range, {@code
+ * incrementProgressBy} and the progress tints are {@code ProgressBar}'s. A programmatic change of
+ * the progress reaches the listener with {@code fromUser == false}, as on Android; setting the
+ * progress the bar already has reports nothing.
+ */
+public class SeekBar extends AbsSeekBar {
   private OnSeekBarChangeListener onSeekBarChangeListener;
 
   public SeekBar(Context ctx) {
     super(ctx, nativeCreate());
-    setFocusable(true);
   }
 
   private static native int nativeCreate();
 
-  /**
-   * Sets the range's upper bound; a progress above it is pulled down to it, and the listener hears
-   * that as a change with {@code fromUser == false}, as on Android.
-   */
-  public void setMax(int max) {
-    int before = getProgress();
-    nativeSetMax(max);
-    if (getProgress() != before) {
-      notifyProgressChanged(false);
-    }
-  }
-
-  /**
-   * Sets the progress (clamped to the range). A change reaches the listener with {@code fromUser ==
-   * false}, so the "keep a label in sync" idiom holds for programmatic changes too; setting the
-   * progress the bar already has reports nothing.
-   */
-  public void setProgress(int progress) {
-    int before = getProgress();
-    nativeSetProgress(progress);
-    if (getProgress() != before) {
-      notifyProgressChanged(false);
-    }
-  }
-
-  private native void nativeSetMax(int max);
-
-  private native void nativeSetProgress(int progress);
-
+  /** The slider's own value: a drag moves it without passing through here. */
+  @Override
   public native int getProgress();
+
+  /** As on Android, a progress outside the new range is pulled into it. */
+  @Override
+  public void setMax(int max) {
+    int before = sync();
+    super.setMax(max);
+    changedFrom(before);
+  }
+
+  @Override
+  public void setMin(int min) {
+    int before = sync();
+    super.setMin(min);
+    changedFrom(before);
+  }
+
+  @Override
+  public void setProgress(int progress) {
+    setProgress(progress, false);
+  }
+
+  @Override
+  public void setProgress(int progress, boolean animate) {
+    int before = sync();
+    super.setProgress(progress, animate);
+    changedFrom(before);
+  }
+
+  /** Brings {@link ProgressBar}'s copy up to date with a drag before it is worked from. */
+  private int sync() {
+    progress = getProgress();
+    return progress;
+  }
+
+  private void changedFrom(int before) {
+    if (progress != before) {
+      notifyProgressChanged(false);
+    }
+  }
 
   /**
    * Synthetically advance the slider and fire a progress-change event for headless testing.
@@ -89,14 +105,13 @@ public class SeekBar extends View {
   /**
    * Mirrors {@code android.widget.SeekBar.OnSeekBarChangeListener}: {@link #onProgressChanged}
    * fires on value changes, {@link #onStartTrackingTouch}/{@link #onStopTrackingTouch} on the LVGL
-   * press/release edges. The tracking methods keep default no-op bodies so single-method lambdas
-   * remain valid.
+   * press/release edges.
    */
   public interface OnSeekBarChangeListener {
     void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser);
 
-    default void onStartTrackingTouch(SeekBar seekBar) {}
+    void onStartTrackingTouch(SeekBar seekBar);
 
-    default void onStopTrackingTouch(SeekBar seekBar) {}
+    void onStopTrackingTouch(SeekBar seekBar);
   }
 }

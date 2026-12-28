@@ -41,15 +41,6 @@ pub fn toggle_button_set_checked(
     Ok(None)
 }
 
-pub fn toggle_button_toggle(
-    args: &[Value],
-    objects: &ObjectHeap,
-) -> Result<Option<Value>, JvmError> {
-    let id = extract_native_handle(args, objects)?;
-    lvgl_toggle_button::toggle(id);
-    Ok(None)
-}
-
 pub fn toggle_button_perform_checked_change(
     args: &[Value],
     objects: &ObjectHeap,

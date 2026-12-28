@@ -67,7 +67,7 @@ impl GraphicsBackend for LvglBackend {
             mh::nativeSetProperty => Some(view::set_property(ctx.args, ctx.objects)),
             mh::nativeGetProperty => Some(view::get_property(ctx.args, ctx.objects)),
             mh::nativeClose => Some(view::close(ctx.args, ctx.objects)),
-            mh::performClick => Some(view::perform_click(ctx.args, ctx.objects)),
+            mh::nativePerformClick => Some(view::perform_click(ctx.args, ctx.objects)),
             mh::nativeSetWeight => Some(view::set_weight(ctx.args, ctx.objects)),
             mh::nativeSetLayoutGravity => Some(view::set_layout_gravity(ctx.args, ctx.objects)),
             mh::nativeSetMargins => Some(view::set_margins(ctx.args, ctx.objects)),
@@ -259,8 +259,7 @@ impl GraphicsBackend for LvglBackend {
         match method {
             mh::nativeCreate => Some(widgets::switch_native_create()),
             mh::isChecked => Some(widgets::switch_is_checked(ctx.args, ctx.objects)),
-            mh::setChecked => Some(widgets::switch_set_checked(ctx.args, ctx.objects)),
-            mh::toggle => Some(widgets::switch_toggle(ctx.args, ctx.objects)),
+            mh::nativeSetChecked => Some(widgets::switch_set_checked(ctx.args, ctx.objects)),
             mh::nativeRegisterCheckedChangeListener => Some(
                 widgets::switch_register_checked_change_listener(ctx.args, ctx.objects),
             ),
@@ -280,14 +279,13 @@ impl GraphicsBackend for LvglBackend {
         match method {
             mh::nativeCreate => Some(widgets::toggle_button_native_create()),
             mh::isChecked => Some(widgets::toggle_button_is_checked(ctx.args, ctx.objects)),
-            mh::setChecked => Some(widgets::toggle_button_set_checked(ctx.args, ctx.objects)),
-            mh::toggle => Some(widgets::toggle_button_toggle(ctx.args, ctx.objects)),
-            mh::setTextOn => Some(widgets::toggle_button_set_text_on(
+            mh::nativeSetChecked => Some(widgets::toggle_button_set_checked(ctx.args, ctx.objects)),
+            mh::nativeSetTextOn => Some(widgets::toggle_button_set_text_on(
                 ctx.args,
                 ctx.strings,
                 ctx.objects,
             )),
-            mh::setTextOff => Some(widgets::toggle_button_set_text_off(
+            mh::nativeSetTextOff => Some(widgets::toggle_button_set_text_off(
                 ctx.args,
                 ctx.strings,
                 ctx.objects,
@@ -348,8 +346,12 @@ impl GraphicsBackend for LvglBackend {
     fn dispatch_seek_bar(&mut self, method: u32, ctx: &mut NativeContext<'_>) -> DispatchResult {
         match method {
             mh::nativeCreate => Some(widgets::seek_bar_native_create()),
-            mh::nativeSetMax => Some(widgets::seek_bar_set_max(ctx.args, ctx.objects)),
-            mh::nativeSetProgress => Some(widgets::seek_bar_set_progress(ctx.args, ctx.objects)),
+            // `ProgressBar`'s natives: an `lv_slider` is an `lv_bar`.
+            mh::nativeSetRange => Some(widgets::progress_bar_set_range(ctx.args, ctx.objects)),
+            mh::nativeSetProgress => {
+                Some(widgets::progress_bar_set_progress(ctx.args, ctx.objects))
+            }
+            mh::nativeSetTint => Some(widgets::progress_bar_set_tint(ctx.args, ctx.objects)),
             mh::getProgress => Some(widgets::seek_bar_get_progress(ctx.args, ctx.objects)),
             mh::nativeRegisterChangeListener => Some(widgets::seek_bar_register_change_listener(
                 ctx.args,
@@ -370,13 +372,13 @@ impl GraphicsBackend for LvglBackend {
     fn dispatch_check_box(&mut self, method: u32, ctx: &mut NativeContext<'_>) -> DispatchResult {
         match method {
             mh::nativeCreate => Some(widgets::check_box_native_create()),
-            mh::setText => Some(widgets::check_box_set_text(
+            mh::nativeSetText => Some(widgets::check_box_set_text(
                 ctx.args,
                 ctx.strings,
                 ctx.objects,
             )),
             mh::isChecked => Some(widgets::check_box_is_checked(ctx.args, ctx.objects)),
-            mh::setChecked => Some(widgets::check_box_set_checked(ctx.args, ctx.objects)),
+            mh::nativeSetChecked => Some(widgets::check_box_set_checked(ctx.args, ctx.objects)),
             mh::nativeRegisterCheckedChangeListener => Some(
                 widgets::check_box_register_checked_change_listener(ctx.args, ctx.objects),
             ),
@@ -395,7 +397,7 @@ impl GraphicsBackend for LvglBackend {
     ) -> DispatchResult {
         match method {
             mh::nativeCreate => Some(widgets::radio_button_native_create()),
-            mh::setText => Some(widgets::radio_button_set_text(
+            mh::nativeSetText => Some(widgets::radio_button_set_text(
                 ctx.args,
                 ctx.strings,
                 ctx.objects,
@@ -494,7 +496,9 @@ impl GraphicsBackend for LvglBackend {
                 ctx.args,
                 ctx.objects,
             )),
-            mh::setIs24HourView => Some(widgets::time_picker_set_is_24hour(ctx.args, ctx.objects)),
+            mh::nativeSetIs24HourView => {
+                Some(widgets::time_picker_set_is_24hour(ctx.args, ctx.objects))
+            }
             mh::is24HourView => Some(widgets::time_picker_is_24hour(ctx.args, ctx.objects)),
             _ => None,
         }
@@ -528,17 +532,17 @@ impl GraphicsBackend for LvglBackend {
             mh::nativeRegisterTextChangedListener => Some(
                 widgets::edit_text_register_text_changed_listener(ctx.args, ctx.objects),
             ),
-            mh::setText => Some(widgets::edit_text_set_text(
+            mh::nativeSetText => Some(widgets::edit_text_set_text(
                 ctx.args,
                 ctx.strings,
                 ctx.objects,
             )),
-            mh::getText => Some(widgets::edit_text_get_text(
+            mh::nativeGetText => Some(widgets::edit_text_get_text(
                 ctx.args,
                 ctx.strings,
                 ctx.objects,
             )),
-            mh::setHint => Some(widgets::edit_text_set_hint(
+            mh::nativeSetHint => Some(widgets::edit_text_set_hint(
                 ctx.args,
                 ctx.strings,
                 ctx.objects,

@@ -3,6 +3,7 @@ package picodroid.app;
 
 import picodroid.content.Context;
 import picodroid.os.Bundle;
+import picodroid.text.TextUtils;
 
 /**
  * A Notification displayed by a foreground Service. v1 carries only a title and body; channels,
@@ -44,15 +45,15 @@ public final class Notification {
      */
     public Builder(Context context, String channelId) {}
 
-    public Builder setContentTitle(String s) {
-      n.title = s;
-      n.extras.putString(EXTRA_TITLE, s);
+    public Builder setContentTitle(CharSequence title) {
+      n.title = TextUtils.plain(title);
+      n.extras.putString(EXTRA_TITLE, n.title);
       return this;
     }
 
-    public Builder setContentText(String s) {
-      n.text = s;
-      n.extras.putString(EXTRA_TEXT, s);
+    public Builder setContentText(CharSequence text) {
+      n.text = TextUtils.plain(text);
+      n.extras.putString(EXTRA_TEXT, n.text);
       return this;
     }
 

@@ -307,6 +307,11 @@ impl PicodroidNativeHandler {
         self.pending_ops.has_pending_activity()
     }
 
+    /// True if a start of the Service `class_name` is queued but not applied.
+    pub fn has_pending_service_start(&self, class_name: &str) -> bool {
+        self.pending_ops.has_pending_service_start(class_name)
+    }
+
     /// True if this app is leaving for another package in this frame. An
     /// alarm due at the same moment stays armed rather than pushing onto a
     /// stack that is about to be torn down.
@@ -567,19 +572,19 @@ impl PicodroidNativeHandler {
         use crate::util::log::{self, LogLevel};
         match (key.class, key.method) {
             (ch::picodroid_util_Log, mh::v) => {
-                Some(log::log(LogLevel::Verbose, ctx.args, ctx.strings).map(|_| None))
+                Some(log::log(LogLevel::Verbose, ctx.args, ctx.strings))
             }
             (ch::picodroid_util_Log, mh::d) => {
-                Some(log::log(LogLevel::Debug, ctx.args, ctx.strings).map(|_| None))
+                Some(log::log(LogLevel::Debug, ctx.args, ctx.strings))
             }
             (ch::picodroid_util_Log, mh::i) => {
-                Some(log::log(LogLevel::Info, ctx.args, ctx.strings).map(|_| None))
+                Some(log::log(LogLevel::Info, ctx.args, ctx.strings))
             }
             (ch::picodroid_util_Log, mh::w) => {
-                Some(log::log(LogLevel::Warn, ctx.args, ctx.strings).map(|_| None))
+                Some(log::log(LogLevel::Warn, ctx.args, ctx.strings))
             }
             (ch::picodroid_util_Log, mh::e) => {
-                Some(log::log(LogLevel::Error, ctx.args, ctx.strings).map(|_| None))
+                Some(log::log(LogLevel::Error, ctx.args, ctx.strings))
             }
             (ch::picodroid_os_Runtime, mh::gcTimeNanos) => {
                 Some(Ok(Some(Value::Long(self.gc_time_ns as i64))))
@@ -657,10 +662,10 @@ impl PicodroidNativeHandler {
             // exactly the top, and that's the documented Android behavior
             // ("a paused Activity finishing itself" doesn't happen unless
             // the app is misbehaving anyway).
-            (_, mh::getIntent) => {
+            (_, mh::nativeGetIntent) => {
                 // args[0] = this (an Activity). Returns the Intent retained on
-                // the stack entry at push time, or null for the boot Activity
-                // — Android's contract.
+                // the stack entry at push time, or null for the boot Activity,
+                // for which `Activity.getIntent` makes the launcher's.
                 let intent = match ctx.args.first() {
                     Some(Value::ObjectRef(obj)) => self.activity_stack.intent_of(*obj),
                     _ => None,

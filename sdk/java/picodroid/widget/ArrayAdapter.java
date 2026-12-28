@@ -70,7 +70,8 @@ public class ArrayAdapter<T> extends BaseAdapter {
     changed();
   }
 
-  public void addAll(T[] objects) {
+  @SuppressWarnings("unchecked") // the varargs array is only read
+  public void addAll(T... objects) {
     if (objects != null) {
       for (T item : objects) {
         items.add(item);
@@ -79,11 +80,10 @@ public class ArrayAdapter<T> extends BaseAdapter {
     changed();
   }
 
-  public void addAll(java.util.List<T> objects) {
+  public void addAll(java.util.Collection<? extends T> objects) {
     if (objects != null) {
-      int n = objects.size();
-      for (int i = 0; i < n; i++) {
-        items.add(objects.get(i));
+      for (T item : objects) {
+        items.add(item);
       }
     }
     changed();

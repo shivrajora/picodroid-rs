@@ -1880,9 +1880,9 @@ mod pack_integration {
             "--design-size".into(),
             "240x240".into(),
             "--requires-feature".into(),
-            "picodroid.hardware.touchscreen".into(),
+            "android.hardware.touchscreen".into(),
             "--requires-feature".into(),
-            "picodroid.hardware.wifi".into(),
+            "android.hardware.wifi".into(),
             "--activity-decl".into(),
             "a/Main".into(),
             "--service".into(),
@@ -1903,7 +1903,7 @@ mod pack_integration {
         assert_eq!(args.design_size, Some((240, 240)));
         assert_eq!(
             args.requires_features,
-            vec!["picodroid.hardware.touchscreen", "picodroid.hardware.wifi"]
+            vec!["android.hardware.touchscreen", "android.hardware.wifi"]
         );
     }
 

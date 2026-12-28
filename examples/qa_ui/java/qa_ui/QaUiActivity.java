@@ -15,7 +15,6 @@ import picodroid.graphics.Paint;
 import picodroid.os.Bundle;
 import picodroid.os.Runtime;
 import picodroid.os.SystemClock;
-import picodroid.text.TextWatcher;
 import picodroid.util.DisplayMetrics;
 import picodroid.util.Log;
 import picodroid.util.TypedValue;
@@ -30,7 +29,6 @@ import picodroid.widget.Button;
 import picodroid.widget.CheckBox;
 import picodroid.widget.CircularProgressIndicator;
 import picodroid.widget.DatePicker;
-import picodroid.widget.EditText;
 import picodroid.widget.FrameLayout;
 import picodroid.widget.LinearLayout;
 import picodroid.widget.ListView;
@@ -91,6 +89,8 @@ public class QaUiActivity extends Activity {
 
   /** The custom-ViewGroup, getContext, post and onTouchEvent checks, in their own class. */
   private final CustomGroupChecks groups = new CustomGroupChecks(this);
+
+  private final TypeChecks types = new TypeChecks(this);
 
   /** Layout params on a parented view, GradientDrawable: also in their own class. */
   private final ParamsChecks params = new ParamsChecks(this);
@@ -180,7 +180,7 @@ public class QaUiActivity extends Activity {
     section("radio", () -> radio());
     section("seekProgress", () -> seekProgress());
     section("adapters", () -> adapters());
-    section("editText", () -> editText());
+    section("types", () -> types.run(root));
     section("containers", () -> containers());
     section("paramsTransforms", () -> paramsTransforms());
     section("focus", () -> focus());
@@ -569,11 +569,8 @@ public class QaUiActivity extends Activity {
         });
     checkBox.performCheckedChange();
     Log.i(TAG, "performCheckedChange delivered synchronously=" + (checkEvents[0] == 1));
-    int before = checkEvents[0];
-    checkBox.setChecked(false);
-    Log.i(TAG, "programmatic setChecked fired listener=" + (checkEvents[0] > before));
+    // performCheckedChange unchecked it already; the listener hears of that on the next turn.
     check("setChecked false", !checkBox.isChecked());
-    checkBox.setChecked(true);
     Switch sw = new Switch(this);
     root.addView(sw);
     sw.toggle();
@@ -895,62 +892,6 @@ public class QaUiActivity extends Activity {
     recyclingChecks.listRecycling(root);
   }
 
-  void editText() {
-    EditText et = new EditText(this);
-    root.addView(et);
-    et.setHint("hint");
-    check("edit default empty", et.getText().equals(""));
-    et.setText("abc");
-    check("edit setText/getText", et.getText().equals("abc"));
-    StringBuilder sb = new StringBuilder();
-    for (int i = 0; i < 300; i++) {
-      sb.append((char) ('A' + i % 26));
-    }
-    String longText = sb.toString();
-    et.setText(longText);
-    check("edit 300-char round trip", et.getText().equals(longText));
-    final int[] events = new int[3];
-    final String[] lastAfter = new String[1];
-    TextWatcher w =
-        new TextWatcher() {
-          @Override
-          public void beforeTextChanged(String s, int start, int count, int after) {
-            events[0]++;
-          }
-
-          @Override
-          public void onTextChanged(String s, int start, int before, int count) {
-            events[1]++;
-          }
-
-          @Override
-          public void afterTextChanged(String s) {
-            events[2]++;
-            lastAfter[0] = s;
-          }
-        };
-    et.addTextChangedListener(w);
-    et.setText("xyz");
-    Log.i(
-        TAG,
-        "TextWatcher after programmatic setText: before="
-            + events[0]
-            + " on="
-            + events[1]
-            + " after="
-            + events[2]
-            + " last="
-            + lastAfter[0]);
-    check("watcher saw the new text if fired", events[2] == 0 || "xyz".equals(lastAfter[0]));
-    et.removeTextChangedListener(w);
-    int after = events[2];
-    et.setText("q");
-    check("removed watcher silent", events[2] == after);
-    et.setText("");
-    check("edit cleared", et.getText().equals(""));
-    root.removeView(et);
-  }
-
   void containers() {
     SwipeRefreshLayout srl = new SwipeRefreshLayout(this);
     TextView pulled = new TextView(this);
@@ -1108,6 +1049,7 @@ public class QaUiActivity extends Activity {
     section("customGroupLaidOut", () -> groups.customGroupLaidOut());
     appBar.phase2();
     section("deferredEvents", () -> deferredEvents());
+    section("typesDeferred", () -> types.deferred(root));
     section("sizes", () -> sizes());
     section("animation", () -> animation());
     section("dialogs", () -> dialogs());

@@ -64,9 +64,13 @@ pub(in crate::graphics) fn create_indeterminate(argb: i32) -> i32 {
     handle_table::register(s)
 }
 
-/// `id`'s object if it is an `lv_bar`: the determinate bar `create` made.
+/// `id`'s object if it is an `lv_bar`: the determinate bar `create` made, or
+/// a `SeekBar`'s `lv_slider`, whose class extends it.
 fn bar(id: i32) -> Option<Obj> {
-    handle_table::get(id).filter(|&o| super::super::is_class(o, &raw const lv_bar_class))
+    handle_table::get(id).filter(|&o| {
+        super::super::is_class(o, &raw const lv_bar_class)
+            || super::super::is_class(o, &raw const lv_slider_class)
+    })
 }
 
 /// Stamps the visual defaults expected of an Android-style indeterminate
@@ -94,7 +98,7 @@ pub(in crate::graphics) fn set_progress(id: i32, value: i32, animate: bool) {
         return;
     };
     let anim = if animate { LV_ANIM_ON } else { LV_ANIM_OFF };
-    // SAFETY: `bar` answers only an `lv_bar`.
+    // SAFETY: `bar` answers only an `lv_bar` or its subclass.
     unsafe { lv_bar_set_value(obj, value, anim) };
 }
 
@@ -113,7 +117,7 @@ pub(in crate::graphics) fn set_range(id: i32, min: i32, max: i32, progress: i32)
     let Some(obj) = bar(id) else {
         return;
     };
-    // SAFETY: `bar` answers only an `lv_bar`.
+    // SAFETY: `bar` answers only an `lv_bar` or its subclass.
     unsafe {
         lv_bar_set_range(obj, min, max);
         if min < max {

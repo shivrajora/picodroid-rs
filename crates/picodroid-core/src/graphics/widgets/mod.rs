@@ -132,7 +132,7 @@ pub use seek_bar::{drain_seek_change_queue, drain_seek_tracking_queue};
 pub use seek_bar::{
     reset_seek_bar_state, seek_bar_get_progress, seek_bar_native_create,
     seek_bar_perform_progress_change, seek_bar_perform_tracking_touch,
-    seek_bar_register_change_listener, seek_bar_set_max, seek_bar_set_progress,
+    seek_bar_register_change_listener,
 };
 pub use snackbar::{drain_snackbar_click_queue, drain_snackbar_dismiss_queue};
 pub use snackbar::{
@@ -152,7 +152,7 @@ pub use swipe_refresh_layout::{
 pub use switch::drain_sw_checked_change_queue;
 pub use switch::{
     reset_switch_state, switch_is_checked, switch_native_create, switch_perform_checked_change,
-    switch_register_checked_change_listener, switch_set_checked, switch_toggle,
+    switch_register_checked_change_listener, switch_set_checked,
 };
 pub use text_view::{
     text_view_native_create, text_view_native_get_line_height, text_view_native_set_gravity,
@@ -174,5 +174,4 @@ pub use toggle_button::{
     reset_toggle_button_state, toggle_button_is_checked, toggle_button_native_create,
     toggle_button_perform_checked_change, toggle_button_register_checked_change_listener,
     toggle_button_set_checked, toggle_button_set_text_off, toggle_button_set_text_on,
-    toggle_button_toggle,
 };

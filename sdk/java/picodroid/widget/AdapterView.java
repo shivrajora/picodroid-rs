@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package picodroid.widget;
 
+import picodroid.annotation.Hide;
 import picodroid.content.Context;
 import picodroid.view.View;
 import picodroid.view.ViewGroup;
@@ -16,6 +17,7 @@ public abstract class AdapterView<T extends Adapter> extends ViewGroup {
   /** Mirrors {@code android.widget.AdapterView#INVALID_POSITION}: no row. */
   public static final int INVALID_POSITION = -1;
 
+  @Hide("framework-internal")
   protected T adapter;
 
   /** Package-private so adapter-backed subclasses ({@link ListView}) can fire it. */
@@ -24,10 +26,12 @@ public abstract class AdapterView<T extends Adapter> extends ViewGroup {
   /** Package-private so adapter-backed subclasses ({@link Spinner}) can fire it. */
   OnItemSelectedListener onItemSelectedListener;
 
+  @Hide("the (Context) constructor")
   protected AdapterView(int nativeHandle) {
     super(nativeHandle);
   }
 
+  @Hide("the (Context) constructor")
   protected AdapterView(Context ctx, int nativeHandle) {
     super(ctx, nativeHandle);
   }
@@ -92,12 +96,14 @@ public abstract class AdapterView<T extends Adapter> extends ViewGroup {
    * Wire the underlying native widget to deliver item-click events. Default no-op (e.g. {@link
    * Spinner} reports selection separately); {@link ListView} overrides it.
    */
+  @Hide("framework-internal")
   protected void registerNativeItemClick() {}
 
   /**
    * Wire the underlying native widget to deliver selection-change events. Default no-op; {@link
    * Spinner} overrides it.
    */
+  @Hide("framework-internal")
   protected void registerNativeItemSelected() {}
 
   public void setAdapter(T adapter) {
@@ -157,5 +163,6 @@ public abstract class AdapterView<T extends Adapter> extends ViewGroup {
    * {@link #setAdapter} and by {@link BaseAdapter#notifyDataSetChanged()}; subclasses override to
    * flush items into LVGL.
    */
+  @Hide("framework-internal")
   protected abstract void refreshFromAdapter();
 }

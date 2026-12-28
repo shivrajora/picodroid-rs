@@ -41,7 +41,11 @@ public class TimePicker extends View {
    * Toggle between 24-hour ({@code true}, the default) and 12-hour ({@code false}) display.
    * Preserves the underlying time across the switch — e.g. switching at 13:30 lands on 1:30 PM.
    */
-  public native void setIs24HourView(boolean is24Hour);
+  public void setIs24HourView(Boolean is24HourView) {
+    nativeSetIs24HourView(is24HourView);
+  }
+
+  private native void nativeSetIs24HourView(boolean is24Hour);
 
   public native boolean is24HourView();
 

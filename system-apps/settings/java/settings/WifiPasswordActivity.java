@@ -81,8 +81,8 @@ public class WifiPasswordActivity extends Activity {
     if (done) {
       return;
     }
-    String password = field.getText();
-    if (password == null || password.length() == 0) {
+    String password = field.getText().toString();
+    if (password.isEmpty()) {
       Log.i(TAG, "wifi password empty");
       return;
     }

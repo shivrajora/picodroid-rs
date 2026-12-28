@@ -352,12 +352,12 @@ public class Activity extends Context
    * restored automatically on resume. Rebuilding from onResume is still supported (the new root
    * replaces the saved one).
    */
-  public void onStart() {
+  protected void onStart() {
     // Subclass overrides
   }
 
   /** Called immediately after onStart; the Activity is now interactive. */
-  public void onResume() {
+  protected void onResume() {
     // Subclass overrides
   }
 
@@ -366,22 +366,22 @@ public class Activity extends Context
    * finished), before {@link #onStart}. Mirrors Android's stopped → restarted edge; not called on
    * the first launch.
    */
-  public void onRestart() {
+  protected void onRestart() {
     // Subclass overrides
   }
 
   /** Called when another Activity is being launched on top of this one. */
-  public void onPause() {
+  protected void onPause() {
     // Subclass overrides
   }
 
   /** Called after onPause, once the new top Activity is fully resumed. */
-  public void onStop() {
+  protected void onStop() {
     // Subclass overrides
   }
 
   /** Called right before this Activity is destroyed (after finish() pops it). */
-  public void onDestroy() {
+  protected void onDestroy() {
     // Subclass overrides
   }
 
@@ -391,13 +391,13 @@ public class Activity extends Context
    * starts tracking BACK so that {@link #onKeyUp} can run {@link #onBackPressed} on its release,
    * and returns {@code false} for every other key.
    *
-   * <p>Keys reach here after the focused view's {@link picodroid.view.OnKeyListener}, and only
-   * while no system keyboard or dialog is showing (BACK dismisses those first). HOME never reaches
-   * an app. A held key repeats: the press has {@link KeyEvent#getRepeatCount} 0, each repeat after
-   * {@link picodroid.view.ViewConfiguration#getKeyRepeatTimeout} one more. For one action per
-   * physical press act on the release, or on a repeat count of 0; to give a button a second action
-   * on a long hold, call {@link KeyEvent#startTracking} here, act in {@link #onKeyLongPress}, and
-   * act on the release only when {@code event.isTracking() && !event.isCanceled()}.
+   * <p>Keys reach here after the focused view's {@link View.OnKeyListener}, and only while no
+   * system keyboard or dialog is showing (BACK dismisses those first). HOME never reaches an app. A
+   * held key repeats: the press has {@link KeyEvent#getRepeatCount} 0, each repeat after {@link
+   * picodroid.view.ViewConfiguration#getKeyRepeatTimeout} one more. For one action per physical
+   * press act on the release, or on a repeat count of 0; to give a button a second action on a long
+   * hold, call {@link KeyEvent#startTracking} here, act in {@link #onKeyLongPress}, and act on the
+   * release only when {@code event.isTracking() && !event.isCanceled()}.
    */
   @Override
   public boolean onKeyDown(int keyCode, KeyEvent event) {
@@ -781,12 +781,32 @@ public class Activity extends Context
     // Subclass overrides
   }
 
+  /** The Intent {@link #getIntent} answers, once asked for or set. */
+  private Intent mIntent;
+
   /**
-   * Return the Intent that launched this Activity, or {@code null} for the app's boot Activity
-   * (which the framework starts without an app-visible Intent). Mirrors {@code
-   * android.app.Activity#getIntent()} — read extras via {@code getIntent().getStringExtra(...)}.
+   * Mirrors Android: the Intent that started this Activity, never null. The app's entry Activity,
+   * which the framework starts itself, gets what a launcher sends: {@link Intent#ACTION_MAIN} for
+   * this component. Read extras via {@code getIntent().getStringExtra(...)}.
    */
-  public native Intent getIntent();
+  public Intent getIntent() {
+    if (mIntent == null) {
+      mIntent = nativeGetIntent();
+      if (mIntent == null) {
+        mIntent = new Intent(this, getClass());
+        mIntent.setAction(Intent.ACTION_MAIN);
+      }
+    }
+    return mIntent;
+  }
+
+  /** Mirrors Android: what {@link #getIntent} returns from now on. */
+  public void setIntent(Intent newIntent) {
+    mIntent = newIntent;
+  }
+
+  /** The Intent retained for this Activity at launch, or null for the entry Activity. */
+  private native Intent nativeGetIntent();
 
   /**
    * Mirrors Android: {@code root} becomes this Activity's content and fills the window, unless it

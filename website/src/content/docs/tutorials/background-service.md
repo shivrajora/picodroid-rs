@@ -121,7 +121,7 @@ Three things to understand here:
 - **`new Thread(this::sampleLoop).start()`** — a service runs on the main thread, and the main thread must never block. Sampling sleeps between samples, so it has to run off-thread. This is the ordinary `java.lang.Thread` (`start`, `join`, `interrupt`, `Thread.sleep`, names, an uncaught-exception handler) on a FreeRTOS task; see [Thread](/api/system/#javalangthread).
 - **`return START_STICKY`** is for source-level Android compatibility only. On picodroid the OS never kills a running service, so the return value is **ignored**. Returning it keeps the code recognisable to Android developers; don't read meaning into it at runtime.
 
-The loop runs on the background thread. `SystemClock.sleep(int)` is the sleep that cannot be interrupted and throws nothing, as on Android (`Thread.sleep` is the interruptible one) — safe here precisely because we are *not* on the main thread:
+The loop runs on the background thread. `SystemClock.sleep(long)` is the sleep that cannot be interrupted and throws nothing, as on Android (`Thread.sleep` is the interruptible one) — safe here precisely because we are *not* on the main thread:
 
 ```java
 private void sampleLoop() {

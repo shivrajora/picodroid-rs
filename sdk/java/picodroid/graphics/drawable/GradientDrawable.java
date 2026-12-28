@@ -23,22 +23,14 @@ import picodroid.view.View;
  */
 public class GradientDrawable extends Drawable {
   /**
-   * Mirrors Android's {@code GradientDrawable.Orientation}, the four axis-aligned directions. A
-   * final class of constants rather than an enum (no {@code values()} or {@code switch}): an enum's
-   * tables would cost flash on every board.
+   * Mirrors Android's {@code GradientDrawable.Orientation}, the four axis-aligned directions; the
+   * diagonals are not there.
    */
-  public static final class Orientation {
-    /** Top to bottom. */
-    public static final Orientation TOP_BOTTOM = new Orientation(1, false);
-
-    /** Bottom to top. */
-    public static final Orientation BOTTOM_TOP = new Orientation(1, true);
-
-    /** Left to right. */
-    public static final Orientation LEFT_RIGHT = new Orientation(2, false);
-
-    /** Right to left. */
-    public static final Orientation RIGHT_LEFT = new Orientation(2, true);
+  public enum Orientation {
+    TOP_BOTTOM(1, false),
+    RIGHT_LEFT(2, true),
+    BOTTOM_TOP(1, true),
+    LEFT_RIGHT(2, false);
 
     /** LV_GRAD_DIR_VER (1) / LV_GRAD_DIR_HOR (2) on the Rust side. */
     final int dir;
@@ -46,7 +38,7 @@ public class GradientDrawable extends Drawable {
     /** The colours run end to start along {@link #dir}. */
     final boolean reversed;
 
-    private Orientation(int dir, boolean reversed) {
+    Orientation(int dir, boolean reversed) {
       this.dir = dir;
       this.reversed = reversed;
     }

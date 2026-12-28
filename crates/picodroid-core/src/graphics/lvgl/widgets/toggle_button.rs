@@ -170,12 +170,6 @@ pub(in crate::graphics) fn set_checked(id: i32, checked: bool) {
     }
 }
 
-pub(in crate::graphics) fn toggle(id: i32) {
-    if let Some(obj) = super::compound::toggle(id) {
-        update_label(obj);
-    }
-}
-
 pub(in crate::graphics) fn perform_checked_change(id: i32) {
     super::compound::perform_checked_change(id);
 }

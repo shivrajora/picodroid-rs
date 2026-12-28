@@ -125,6 +125,7 @@ public final class Resources {
    *
    * @throws NotFoundException if {@code styleId} is not a style resource of this app
    */
+  @Hide("android:theme in the manifest")
   public void applyTheme(int styleId) {
     int words = nativeStyleWord(styleId, -1);
     for (int i = 0; i < words; i += 2) {
@@ -169,6 +170,7 @@ public final class Resources {
    * Android does. An app that calls {@link #applyTheme} or {@code Context.setTheme} itself
    * afterwards still wins; one that names no manifest theme is unaffected.
    */
+  @Hide("android:theme in the manifest")
   public void applyManifestTheme() {
     if (sManifestThemeApplied) {
       return;

@@ -3,6 +3,7 @@ package picodroid.app;
 
 import picodroid.content.Context;
 import picodroid.content.DialogInterface;
+import picodroid.text.TextUtils;
 
 /**
  * A modal dialog with a title, a message or a list, and up to three buttons, built with {@link
@@ -254,12 +255,8 @@ public class AlertDialog implements DialogInterface {
 
   private native void nativeRegisterButtonClickListener();
 
-  /**
-   * Joins {@code items} with {@code '\n'}, enforcing the {@link #MAX_LIST_ITEMS} cap. Picodroid
-   * divergence: Android's list setters take {@code CharSequence[]}; picodroid uses {@code String[]}
-   * (the SDK has no {@code CharSequence}).
-   */
-  private static String joinItems(String[] items) {
+  /** Joins {@code items} with {@code '\n'}, enforcing the {@link #MAX_LIST_ITEMS} cap. */
+  private static String joinItems(CharSequence[] items) {
     if (items.length > MAX_LIST_ITEMS) {
       throw new IllegalArgumentException(
           "AlertDialog list capped at "
@@ -272,7 +269,7 @@ public class AlertDialog implements DialogInterface {
       if (i > 0) {
         sb.append('\n');
       }
-      sb.append(items[i] == null ? "" : items[i]);
+      sb.append(TextUtils.plain(items[i]));
     }
     return sb.toString();
   }
@@ -297,31 +294,31 @@ public class AlertDialog implements DialogInterface {
 
     public Builder(Context ctx) {}
 
-    public Builder setTitle(String title) {
-      this.title = title;
+    public Builder setTitle(CharSequence title) {
+      this.title = TextUtils.plain(title);
       return this;
     }
 
-    public Builder setMessage(String message) {
-      this.message = message;
+    public Builder setMessage(CharSequence message) {
+      this.message = TextUtils.plain(message);
       return this;
     }
 
-    public Builder setPositiveButton(String text, DialogInterface.OnClickListener listener) {
-      this.positiveText = text;
+    public Builder setPositiveButton(CharSequence text, DialogInterface.OnClickListener listener) {
+      this.positiveText = text == null ? null : text.toString();
       this.positiveListener = listener;
       return this;
     }
 
-    public Builder setNegativeButton(String text, DialogInterface.OnClickListener listener) {
-      this.negativeText = text;
+    public Builder setNegativeButton(CharSequence text, DialogInterface.OnClickListener listener) {
+      this.negativeText = text == null ? null : text.toString();
       this.negativeListener = listener;
       return this;
     }
 
     /** Mirrors {@code AlertDialog.Builder#setNeutralButton}; placed leftmost, Android-style. */
-    public Builder setNeutralButton(String text, DialogInterface.OnClickListener listener) {
-      this.neutralText = text;
+    public Builder setNeutralButton(CharSequence text, DialogInterface.OnClickListener listener) {
+      this.neutralText = text == null ? null : text.toString();
       this.neutralListener = listener;
       return this;
     }
@@ -332,7 +329,7 @@ public class AlertDialog implements DialogInterface {
      * #MAX_LIST_ITEMS} rows (throws {@code IllegalArgumentException} past it). Per Android, a
      * {@code setMessage} also set wins and the list is dropped (logged native-side).
      */
-    public Builder setItems(String[] items, DialogInterface.OnClickListener listener) {
+    public Builder setItems(CharSequence[] items, DialogInterface.OnClickListener listener) {
       this.itemsJoined = joinItems(items);
       this.listMode = LIST_MODE_ITEMS;
       this.itemsListener = listener;
@@ -356,7 +353,7 @@ public class AlertDialog implements DialogInterface {
      * stays open) and reports the index to {@code listener.onClick(dialog, position)}.
      */
     public Builder setSingleChoiceItems(
-        String[] items, int checkedItem, DialogInterface.OnClickListener listener) {
+        CharSequence[] items, int checkedItem, DialogInterface.OnClickListener listener) {
       this.itemsJoined = joinItems(items);
       this.listMode = LIST_MODE_SINGLE;
       this.checkedMask = checkedItem >= 0 ? (1 << checkedItem) : 0;
@@ -371,7 +368,7 @@ public class AlertDialog implements DialogInterface {
      * null} for {@code checkedItems} to start all-unchecked.
      */
     public Builder setMultiChoiceItems(
-        String[] items,
+        CharSequence[] items,
         boolean[] checkedItems,
         DialogInterface.OnMultiChoiceClickListener listener) {
       this.itemsJoined = joinItems(items);

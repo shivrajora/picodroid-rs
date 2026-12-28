@@ -191,15 +191,16 @@ public class FragmentManager {
   }
 
   /**
-   * What {@code fragment} would save now, as a Bundle for {@link Fragment#setInitialSavedState}
-   * (Android returns a {@code SavedState}); {@code null} when it has nothing to save.
+   * Mirrors Android: what {@code fragment} would save now, for {@link
+   * Fragment#setInitialSavedState}; {@code null} when it has nothing to save.
    */
-  public Bundle saveFragmentInstanceState(Fragment fragment) {
+  public Fragment.SavedState saveFragmentInstanceState(Fragment fragment) {
     if (fragment.mFragmentManager != this) {
       throw new IllegalStateException(
           "Fragment " + fragment + " is not currently in the FragmentManager");
     }
-    return fragment.mState > Fragment.INITIALIZING ? saveState(fragment) : null;
+    Bundle state = fragment.mState > Fragment.INITIALIZING ? saveState(fragment) : null;
+    return state == null ? null : new Fragment.SavedState(state);
   }
 
   /** Mirrors Android: store a reference to {@code fragment} in {@code bundle} under {@code key}. */

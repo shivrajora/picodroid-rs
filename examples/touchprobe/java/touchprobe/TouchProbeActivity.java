@@ -5,7 +5,6 @@ import picodroid.app.Activity;
 import picodroid.os.Bundle;
 import picodroid.util.Log;
 import picodroid.view.MotionEvent;
-import picodroid.view.OnTouchListener;
 import picodroid.view.View;
 import picodroid.widget.TextView;
 
@@ -25,7 +24,7 @@ public class TouchProbeActivity extends Activity {
     TextView surface = new TextView(this);
     surface.setText("tap the corners");
     surface.setOnTouchListener(
-        new OnTouchListener() {
+        new View.OnTouchListener() {
           @Override
           public boolean onTouch(View v, MotionEvent e) {
             if (e.getAction() == MotionEvent.ACTION_DOWN) {

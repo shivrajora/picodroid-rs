@@ -111,35 +111,6 @@ pub(in crate::graphics) fn create() -> i32 {
     create_internal(100)
 }
 
-pub(in crate::graphics) fn set_max(id: i32, max: i32) {
-    let Some(obj) = handle_table::get(id) else {
-        return;
-    };
-    // SAFETY: a `SeekBar` native: its constructors give `View` the
-    // `lv_slider` `create_internal` made, and no other handle.
-    unsafe {
-        lv_slider_set_range(obj, 0, max);
-        // Android's `setMax` pulls a progress past the new maximum down to
-        // it; LVGL leaves the value where it was (QA 2026-09-13).
-        if lv_slider_get_value(obj) > max {
-            lv_slider_set_value(obj, max, LV_ANIM_OFF);
-        }
-    }
-}
-
-pub(in crate::graphics) fn set_progress(id: i32, progress: i32) {
-    // Instant, as Android's `setProgress` is. Animated, LVGL reports the
-    // animation's target from `get_value` until the animation ends and its
-    // `set_range` clamp misses the in-flight value, so `getProgress()`
-    // right after `setProgress()`/`setMax()` disagreed with the caller.
-    let Some(obj) = handle_table::get(id) else {
-        return;
-    };
-    // SAFETY: a `SeekBar` native: its constructors give `View` the
-    // `lv_slider` `create_internal` made, and no other handle.
-    unsafe { lv_slider_set_value(obj, progress, LV_ANIM_OFF) };
-}
-
 /// The slider's value; 0 for a stale handle.
 pub(in crate::graphics) fn get_progress(id: i32) -> i32 {
     let Some(obj) = handle_table::get(id) else {

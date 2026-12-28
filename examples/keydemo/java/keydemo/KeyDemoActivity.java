@@ -6,16 +6,15 @@ import picodroid.graphics.Color;
 import picodroid.os.Bundle;
 import picodroid.util.Log;
 import picodroid.view.KeyEvent;
-import picodroid.view.OnKeyListener;
 import picodroid.view.View;
 import picodroid.widget.Button;
 import picodroid.widget.LinearLayout;
 import picodroid.widget.TextView;
 
 /**
- * Hardware keys, every way Android delivers them: a focused view's {@link OnKeyListener} first,
- * then the Activity's {@link #onKeyDown} / {@link #onKeyLongPress} / {@link #onKeyUp} for whatever
- * the view left alone. The button consumes DPAD_CENTER and passes everything else on.
+ * Hardware keys, every way Android delivers them: a focused view's {@link View.OnKeyListener}
+ * first, then the Activity's {@link #onKeyDown} / {@link #onKeyLongPress} / {@link #onKeyUp} for
+ * whatever the view left alone. The button consumes DPAD_CENTER and passes everything else on.
  *
  * <p>DPAD_UP shows Android's two-actions-per-button pattern: the press only {@linkplain
  * KeyEvent#startTracking starts tracking}; a long hold runs {@link #onKeyLongPress}, which cancels
@@ -24,7 +23,7 @@ import picodroid.widget.TextView;
  * BACK is left to the defaults, Android's contract: {@code onKeyDown} tracks it and {@code onKeyUp}
  * runs {@link #onBackPressed}, which finishes the demo.
  */
-public class KeyDemoActivity extends Activity implements OnKeyListener {
+public class KeyDemoActivity extends Activity implements View.OnKeyListener {
   private static final String TAG = "KeyDemo";
   private TextView status;
 
