@@ -1,6 +1,6 @@
 /**
  * LVGL configuration for picodroid.
- * Based on lv_conf_template.h for LVGL v9.2.2, tracked forward to v9.6.0.
+ * Based on lv_conf_template.h for LVGL v9.2.2, tracked forward to v9.6.1.
  *
  * Board-specific values (LV_DPI_DEF, LV_MEM_SIZE) may be overridden
  * by -D flags injected from build.rs; #ifndef guards preserve defaults.

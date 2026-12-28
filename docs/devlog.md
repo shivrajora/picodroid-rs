@@ -6,6 +6,25 @@ one picks up. Routine handovers go here; a large one gets its own doc under `doc
 here. Keep entries to a few lines; the reasoning goes to [`decisions.md`](decisions.md), the
 ranked list to [`gaps.md`](gaps.md).
 
+## 2026-12-27 — LVGL v9.6.1, FreeRTOS+TCP V4.4.3
+
+- **Landed:** both submodules on upstream's latest tags; FreeRTOS-Kernel V11.3.3 and cyw43 v2.0.0
+  already were. LVGL v9.6.1 is the allocation-failure and bounds release the 10-31 entry waited
+  for: the 168 `LV_*` constants `pd-lvgl-sys` pins, `lv_indev_data_t` and the source list are
+  identical to v9.6.0 (C probe), so only comments moved. FreeRTOS+TCP V4.4.3 checks buffer room
+  before writing TCP options, closes deferred sockets before the timer walk and cleans up a child
+  socket whose window allocation failed; merged clean under the fork's RST-during-connect fix,
+  which stays (upstream's #1355 is still open).
+- **Numbers:** flash testbench_rp2040 +1,372 B, testbench_rp2350 +1,112 B (accepted),
+  pico_display2_w +1,344 B; RAM unchanged on all three. 4,298 unit tests; 80 sim rows (53
+  no-shrink, 27 shrink), no failures. Hardware (no-shrink): netdemo, http_get, https_get, qa_ui on
+  the W board, qa_life and layoutdemo on the touch kit, qa_life, calculator, navdemo, helloworld
+  on the RP2040; http_get with no listener on port 8000 reports `Connection refused` three times
+  (the RST fix).
+- **Still open:** http_get on the W board failed 15 of 54 nightly runs this month on the old pins
+  (`Host unreachable` on the first connect, or `unexpected end of stream` on the POST); one pass
+  here says nothing about whether V4.4.3 helps. Watch the nightlies.
+
 ## 2026-11-08 — qa_ui's pool in the sim on the W board: a timing gap, not a pool gap
 
 - **Cause:** a temporary `lv_mem_monitor` print beside every `QaUi` line, on the board and in the

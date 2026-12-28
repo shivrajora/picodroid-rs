@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! Hand-written FFI bindings for LVGL v9.6.0, plus the build of the vendored
+//! Hand-written FFI bindings for LVGL v9.6.1, plus the build of the vendored
 //! LVGL C sources they bind (`build.rs`, `lvgl/lv_conf.h`).
 //!
 //! Only the subset of functions needed by picodroid is declared here.
@@ -177,7 +177,7 @@ pub const LV_ANIM_OFF: lv_anim_enable_t = 0;
 pub const LV_ANIM_ON: lv_anim_enable_t = 1;
 
 pub type lv_event_code_t = u32;
-// Values verified against third_party/lvgl/include/lvgl/core/lv_event.h in LVGL 9.6.0.
+// Values verified against third_party/lvgl/include/lvgl/core/lv_event.h in LVGL 9.6.1.
 // See project_lvgl_ffi_constants.md memory: wrong values silently route to
 // wrong handlers and can cause infinite render loops.
 //
