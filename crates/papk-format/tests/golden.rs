@@ -5,6 +5,7 @@
 //! (with the `write` feature) `PapkBuilder` must reproduce each file byte
 //! for byte.
 
+use class_link::build::{link_class, unlinked};
 use papk_format::{keys, FileHeader, Papk, FILE_HEADER_LEN, VERSION_MAJOR, VERSION_MINOR};
 
 /// `include_bytes!` data is only byte-aligned; the class section is read
@@ -68,19 +69,18 @@ fn assert_common_content(p: &Papk<'_>) {
     assert_eq!(p.label(), None);
     assert_eq!(p.icon(), None);
 
-    // Classes: exactly the checked-in Main.class once its Utf8 constants
-    // are put back from the section's pool, with its link table.
+    // Classes: the checked-in Main.class, linked.
     assert_eq!(p.class_count(), Ok(1));
     let classes: Vec<_> = p.classes().unwrap().collect();
     assert_eq!(classes.len(), 1);
     assert_eq!(classes[0].name, b"fixture/Main");
     assert_eq!(
-        class_link::build::unpooled_class(&classes[0].linked()).unwrap(),
-        MAIN_CLASS
+        link_class(&unlinked(&classes[0].linked()).unwrap()),
+        link_class(MAIN_CLASS)
     );
     assert!(classes[0].data.len() < MAIN_CLASS.len());
     assert_eq!(classes[0].link.methods_len(), 2, "<init> and main");
-    classes[0].link.validate(classes[0].data).unwrap();
+    classes[0].linked().validate().unwrap();
     let section = p.class_section().unwrap();
     section.validate().unwrap();
     assert_eq!(section.find_class(b"fixture/Main"), Some(0));

@@ -5,10 +5,10 @@
 //!
 //! ```text
 //! [u32 class_count][u32 index_off][u32 pool_off][u32 pool_len]
-//! directory: class_count × { u32 class_off, u32 link_off }   (both 4-aligned)
+//! directory: class_count × { u32 body_off, u32 link_off }    (both 4-aligned)
 //! records:   per class, in directory order:
-//!              pooled class bytes, zero pad to 4
-//!              link table (class_len and total_words are in its header), pad to 4
+//!              body, zero pad to 4
+//!              link table (body_len and total_words are in its header), pad to 4
 //! index:     class_count × IndexEntry { u32 hash, u16 idx, u16 0 }, at index_off
 //!            (8-aligned), sorted by (hash, idx); no two entries share a hash
 //! literals:  [u32 lit_count], then lit_count × Literal { u32 hash, u32 off,
@@ -17,11 +17,10 @@
 //!            [u16 BE len][bytes], each padded to 4; entry 0 is the empty string
 //! ```
 //!
-//! The `Utf8` pool is every `Utf8` constant of the set, each distinct byte
-//! string once, in order of first appearance: `java/lang/Object`, `Code`,
-//! `<init>` and `()V` once a section rather than once a class. A class's
-//! bytes keep each `Utf8` entry's tag byte alone, and its table names the
-//! entry's bytes by a ref — the entry's offset in the pool over 4, a
+//! The `Utf8` pool is every name, descriptor and string constant of the
+//! set, each distinct byte string once, in order of first appearance:
+//! `java/lang/Object`, `<init>` and `()V` once a section rather than once a
+//! class. A table names an entry by a ref: its offset in the pool over 4, a
 //! `u16`, so the pool is at most [`MAX_POOL_BYTES`].
 //!
 //! The literal pool is the set's `String` constants, each distinct byte
@@ -45,7 +44,7 @@ pub use crate::classfile::MAX_POOL_BYTES;
 
 /// `class_count`, `index_off`, `pool_off` and `pool_len`.
 pub const SECTION_HEADER_LEN: usize = 16;
-/// `class_off` and `link_off`.
+/// `body_off` and `link_off`.
 pub const DIRECTORY_ENTRY_LEN: usize = 8;
 pub const INDEX_ENTRY_LEN: usize = 8;
 /// Bound on the classes one section indexes; [`ClassSection::validate`]
@@ -282,17 +281,17 @@ impl<'a> ClassSection<'a> {
             return Err(LinkError::BadSection);
         }
         let dir = SECTION_HEADER_LEN + DIRECTORY_ENTRY_LEN * i;
-        let class_off = le32(self.data, dir).ok_or(LinkError::BadSection)? as usize;
+        let body_off = le32(self.data, dir).ok_or(LinkError::BadSection)? as usize;
         let link_off = le32(self.data, dir + 4).ok_or(LinkError::BadSection)? as usize;
-        if !class_off.is_multiple_of(4) || !link_off.is_multiple_of(4) {
+        if !body_off.is_multiple_of(4) || !link_off.is_multiple_of(4) {
             return Err(LinkError::Misaligned);
         }
-        // The table's header says how long it and the class are.
+        // The table's header says how long it and the body are.
         let total_words = le16(self.data, link_off + 2).ok_or(LinkError::BadSection)? as usize;
-        let class_len = le16(self.data, link_off + 4).ok_or(LinkError::BadSection)? as usize;
-        let class = self
+        let body_len = le16(self.data, link_off + 4).ok_or(LinkError::BadSection)? as usize;
+        let body = self
             .data
-            .get(class_off..class_off + class_len)
+            .get(body_off..body_off + body_len)
             .ok_or(LinkError::BadSection)?;
         let link_bytes = self
             .data
@@ -306,7 +305,7 @@ impl<'a> ClassSection<'a> {
         {
             return Err(LinkError::BadPool);
         }
-        Ok(Linked { class, link })
+        Ok(Linked { body, link })
     }
 
     /// Every class, in directory order.
@@ -355,8 +354,7 @@ impl<'a> ClassSection<'a> {
         })
     }
 
-    /// Deep check: every class's table validates against its bytes
-    /// ([`Link::validate`]) and names the section's pool, and the index is
+    /// Deep check: every class validates on its own ([`Linked::validate`]) and names the section's pool, and the index is
     /// sorted, names every class exactly once with its own hash, and has
     /// no two entries with one hash; the pool starts with the empty
     /// string; every literal row's hash and flags are its bytes', and every
@@ -394,12 +392,12 @@ impl<'a> ClassSection<'a> {
         }
         for i in 0..self.count {
             let linked = self.class_checked(i)?;
-            linked.link.validate(linked.class)?;
-            if linked.name().is_none() {
-                return Err(LinkError::BadOffset { word: 13 });
-            }
+            linked.validate()?;
             for d in linked.link.strings() {
-                let bytes = linked.string_bytes(d).ok_or(LinkError::BadLiteral)?;
+                let bytes = linked
+                    .link
+                    .utf8_ref(d.utf8_ref as usize)
+                    .ok_or(LinkError::BadLiteral)?;
                 if lits.bytes(d.lit as usize) != Some(bytes) {
                     return Err(LinkError::BadLiteral);
                 }

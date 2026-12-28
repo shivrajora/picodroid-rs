@@ -82,24 +82,12 @@ mod tests {
                 "off"
             },
         );
-        // An attribute name lives in the constant pool as a CONSTANT_Utf8
-        // entry, so a class carries the attribute's name exactly when one
-        // of its Utf8 entries spells it — an exact match, immune to
-        // identifiers that merely contain the word.
         let s = framework_section();
-        let count = |name: &[u8]| {
-            (0..s.len())
-                .map(|i| s.class(i).unwrap())
-                .filter(|c| (0..c.link.cp_count()).any(|i| c.utf8(i) == Some(name)))
-                .count()
-        };
-        let lnt = count(b"LineNumberTable");
-        let source = count(b"SourceFile");
-        let frames = count(b"StackMapTable");
-        assert_eq!(
-            frames, 0,
-            "{frames} embedded SDK classes still carry a StackMapTable, which no build reads"
-        );
+        let lnt = s
+            .classes()
+            .filter(|c| c.link.methods().iter().any(|m| !c.line_table(m).is_empty()))
+            .count();
+        let source = s.classes().filter(|c| c.source_file().is_some()).count();
         if FRAMEWORK_CLASSES_LINE_NUMBERS {
             assert!(
                 lnt > 0 && source > 0,
@@ -115,7 +103,7 @@ mod tests {
     }
 
     /// The embedded section validates on the host exactly as the packer's
-    /// output does: every table derives from its class bytes, the index
+    /// output does: every class checks out, the index
     /// names every class once. What `build.rs` checked, checked again from
     /// the bytes rustc actually embedded.
     #[test]

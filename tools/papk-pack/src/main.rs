@@ -172,9 +172,8 @@ fn load_repack_source(bytes: &[u8]) -> Result<(RepackSource, RepackManifest), St
         .map(|c| {
             let name = String::from_utf8(c.name.to_vec())
                 .map_err(|_| "class name is not UTF-8".to_string())?;
-            // Back to the class file it was packed from: the section holds
-            // it with its Utf8 constants in the shared pool.
-            let class = class_link::build::unpooled_class(&c.linked())
+            // A class file that links to the class the section holds.
+            let class = class_link::build::unlinked(&c.linked())
                 .map_err(|e| format!("class {name}: {e}"))?;
             Ok((name, class))
         })
@@ -1530,6 +1529,7 @@ mod pack_integration {
     //! validate_entry_point → build_papk) and assert the shared parser
     //! accepts the output — papk-pack's writer path is no longer untested.
     use super::*;
+    use class_link::build::{link_class, unlinked};
 
     #[test]
     fn packing_the_fixture_class_yields_a_parseable_papk() {
@@ -1588,8 +1588,8 @@ mod pack_integration {
         let entry = parsed.classes().unwrap().next().unwrap();
         assert_eq!(entry.name, b"fixture/Main");
         assert_eq!(
-            class_link::build::unpooled_class(&entry.linked()).unwrap(),
-            class_bytes
+            link_class(&unlinked(&entry.linked()).unwrap()),
+            link_class(&class_bytes)
         );
         assert!(parsed.assets().unwrap().is_none());
 
@@ -2059,7 +2059,9 @@ mod pack_integration {
         let bytes = build_papk(&original, &classes, &assets, &extras).unwrap();
 
         let (src, manifest) = load_repack_source(&bytes).unwrap();
-        assert_eq!(src.classes, classes);
+        assert_eq!(src.classes.len(), 1);
+        assert_eq!(src.classes[0].0, "fixture/Main");
+        assert_eq!(link_class(&src.classes[0].1), link_class(&class_bytes));
         assert_eq!(src.assets.len(), 1);
         assert_eq!(src.assets[0].name, "logo.png");
         // The declared components and the theme are well-known values, not
@@ -2117,8 +2119,8 @@ mod pack_integration {
         }
         let entry = parsed.classes().unwrap().next().unwrap();
         assert_eq!(
-            class_link::build::unpooled_class(&entry.linked()).unwrap(),
-            class_bytes
+            link_class(&unlinked(&entry.linked()).unwrap()),
+            link_class(&class_bytes)
         );
 
         // Nothing but the manifest moved: the CLASSES and ASSETS sections come

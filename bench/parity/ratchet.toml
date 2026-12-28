@@ -20,13 +20,13 @@
 #   ./scripts/bench-report.py --ratchet --sizes-from "$D" --accept
 
 [testbench_rp2040]
-flash_bytes = 1113748
+flash_bytes = 1018560
 ram_bytes = 243112
-text = 1119008
+text = 1023564
 bss = 243108
 
 [testbench_rp2350]
-flash_bytes = 1601472
+flash_bytes = 1408856
 ram_bytes = 400004
-text = 1606732
+text = 1413860
 bss = 400000

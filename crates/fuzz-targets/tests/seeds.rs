@@ -24,6 +24,11 @@ use pdb_protocol::greeting::{self, AppsInfo, GREETING_MAX};
 use pdb_protocol::input::{InputEvent, MAX_INPUT_PAYLOAD};
 use pdb_protocol::sysmon::{self, SysmonSample, RESPONSE_MAX};
 
+/// javac's output for a class with every region a linked class has.
+#[path = "../../class-link/src/fixture.rs"]
+#[allow(dead_code)]
+mod fixture;
+
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
@@ -92,7 +97,9 @@ fn write_seeds() {
     );
 
     // ── PAPK ──────────────────────────────────────────────────────────────
+    let rich = papk_with("0.0.0", &[("Fixture", fixture::FIXTURE)], None);
     let mut papks = vec![
+        ("fixture", rich.clone()),
         ("minimal", minimal.clone()),
         ("with-assets", with_assets.clone()),
         ("built", built.clone()),
@@ -133,6 +140,7 @@ fn write_seeds() {
     // ── Classes ───────────────────────────────────────────────────────────
     put("link_class", "main", &main_class);
     put("link_class", "simple", &main_a);
+    put("link_class", "fixture", fixture::FIXTURE);
     if let Some(c) = &hello_class {
         put("link_class", "helloworld", c);
     }

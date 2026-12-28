@@ -18,7 +18,7 @@ not an app bug.
 |---|---|---|---|
 | F1 | What the four buttons are | Keep the DPAD/BACK mapping. Offer raw `BUTTON_*` codes as an opt-in later, if an app asks. | none now |
 | F2 | A constructor-only `Class.newInstance()` | **Do it.** It deletes three overrides in this app alone and makes custom views in XML work like Android's. **Built 2026-10-09**, [class-newinstance-2026-10.md](class-newinstance-2026-10.md). | 2 days |
-| F3 | `picodroid.concurrent` / `picodroid.net` versus the JDK names | Defer. A rename across every app for a benefit only ported code sees. | 1 week |
+| F3 | `picodroid.concurrent` / `picodroid.net` versus the JDK names | ~~Defer.~~ **Built 2026-12-28**: a 1.0 would have frozen the wrong names. | 1 week |
 | F4 | An Android-shaped manifest | **Do the small half:** `<activity>`, `<service>` and `android:theme`. Leave permissions. **Built 2026-10-09**, [manifest-components-2026-10.md](manifest-components-2026-10.md). | 2 days |
 | F5 | Who sets the clock | A platform time service; apps stop calling `SystemClock.setCurrentTimeMillis`. **Built 2026-10-09**, [time-service-2026-10.md](time-service-2026-10.md). | 3 days |
 | F6 | HTTP or HTTPS to the bridge | Keep HTTP; say so in the README (done). | none |
@@ -29,7 +29,8 @@ not an app bug.
 Beyond F, the size-ratchet accept and the `pico_display2_w` check went in with the round's
 commit; what is still open is under "Engineering leftovers" below. **Status 2026-10-09:** F2, F4
 and F5 are built (their design docs are linked in the table); F1, F6, F8 and F9 are recorded as
-decided; F3 and F7 stay deferred.
+decided; F3 and F7 stayed deferred then. F3 was built on 2026-12-28
+(`docs/decisions.md`).
 
 ## F1. What the four buttons are
 
@@ -121,6 +122,10 @@ absence shows in every app that is more than one Activity. Order: the natives an
 (it has the most callers: `fragmentdemo`, `pagerdemo`, `claudeusage`).
 
 ## F3. Package names: `picodroid.concurrent` / `picodroid.net` versus the JDK's
+
+> **Built 2026-12-28.** Every class with a JDK counterpart is under its JDK name, `JSONObject`
+> under `org.json`; `picodroid.concurrent` keeps `AppExecutors` only. Why, and what moved with
+> the names: `docs/decisions.md`, 2026-12-28.
 
 > Thread only, 2026-10-19: `picodroid.concurrent.Thread` moved to `java.lang.Thread`
 > (`sdk/java/java/lang/Thread.java`), the one renamed class with no import line to fix —

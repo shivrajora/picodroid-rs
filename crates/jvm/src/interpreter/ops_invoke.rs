@@ -1289,7 +1289,7 @@ impl<'a, H: NativeMethodHandler> Executor<'a, H> {
         let cf = &self.classes[ci];
         let cn: &'static [u8] = cf.class_name().ok_or(JvmError::InvalidBytecode)?;
         for (fi, field) in cf.static_fields().iter().enumerate() {
-            let Some(desc) = cf.cp_utf8(field.descriptor_index) else {
+            let Some(desc) = cf.field_descriptor(field) else {
                 continue;
             };
             // The constants are exactly the static fields typed as the enum itself.

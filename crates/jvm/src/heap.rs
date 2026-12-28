@@ -124,12 +124,12 @@ impl StringTable {
         (row < self.lits[pool].len()).then_some((pool, row))
     }
 
-    /// The reference of literal `lit` of the section `class_bytes` lies in
+    /// The reference of literal `lit` of the section `body` lies in
     /// — what `ldc` pushes. `None` when no pool covers that class (a class
     /// loaded outside a section) or pools were never set.
     #[inline]
-    pub fn literal_ref(&self, class_bytes: &[u8], lit: u16) -> Option<u16> {
-        let at = class_bytes.as_ptr() as usize;
+    pub fn literal_ref(&self, body: &[u8], lit: u16) -> Option<u16> {
+        let at = body.as_ptr() as usize;
         for pool in 0..2 {
             let sec = self.lits[pool].section_bytes();
             let base = sec.as_ptr() as usize;

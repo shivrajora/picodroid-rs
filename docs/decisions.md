@@ -5,6 +5,33 @@ re-litigated by the next session. Newest first; append, do not rewrite. A decisi
 reversed gets a new entry pointing at the old one. The design docs under `designs/` carry the
 long form where one exists.
 
+## 2026-12-28: what a 1.0 would freeze (the API and the package format)
+
+- **JDK classes have their JDK names** (reverses F3's "defer"): `java.util.concurrent`, `java.net`,
+  `javax.net.ssl`, `java.io`, `org.json`. Apps compile `java.*` against the real JDK, so a member
+  here is visible to an app only with the JDK's exact descriptor; the classes were reshaped, not
+  just moved. The main and background executors have no JDK name and are
+  `picodroid.concurrent.AppExecutors`. `ExecutorService` and its five neighbours are compile-only
+  builtins: the SDK implements part of each interface, and embedding ours would claim the whole.
+- **Signatures were diffed against Android 14, not reviewed by eye.** What still differs is listed
+  in `gaps.md` G1 with the reason. `CompoundButton` stays a `View` rather than a `Button`: the
+  LVGL switch and checkbox have no button behind them, and the text setters they need are declared.
+- **`@Hide` covers constructors that take a native handle and the hooks a subclass could reach**, so
+  an app cannot come to depend on them. Constants are inlined by javac and cannot be fenced.
+- **The SDK is held to its own contract** (`:sdk:verifySdkContract`): it compiles against the JDK
+  too, and calling a member pico-jvm does not serve failed only at run time, silently for
+  `new ArrayList<>(collection)`.
+- **A package holds linked classes, not class files** (link layout 4, PAPK v4). The alternative was
+  to delete only the framing the roadmap had measured and keep the constant pool's shape; going to
+  direct name refs and a renumbered pool cost the same format break and saved about 1.8 times as
+  much. The price: the validator can no longer re-derive a table from its class file, so it checks
+  the parts against each other, and `--repack` gives back an equivalent class file, not the original.
+  `StringDesc` keeps its own ref (4 B a constant) though the literal row has the bytes, so a class
+  can be read without its section's literal pool.
+- **The vendored TLS client enforces the order of the server's flight** in one state machine
+  (`ServerFlight`) rather than by checks spread over the handlers: what was missing was the
+  statement that `Finished` needs a verified `CertificateVerify`.
+
 ## 2026-10-31: a Toolbar has a menu of its own (amends 2026-10-26)
 
 - **`OptionsMenu` became public with an `@Hide` constructor** so `picodroid.widget.Toolbar` can

@@ -125,7 +125,7 @@ For scaled rendering to be anti-aliased, `LV_DRAW_SW_SUPPORT_RGB565A8` must be e
 
 Bundled assets land outside the framework class set, so they don't change the **shrink map**, and `--shrink` / `--shrink-app` never rename an asset: a drawable is reached by its resource id, and the icon by the manifest's file name.
 
-The container itself is at format **v3**: classes are linked when the app is packed, and `pdb install` and the firmware read only that version (`PAPK file is not a valid PAPK: PAPK format version is not the one this build reads`). Sections are 2-byte aligned, so an image's pixels never land at an odd address; the firmware skips, rather than draws, an image whose pixels do and logs `[assets] <name> skipped: pixel data is not 2-byte aligned`.
+The container itself is at format **v4**: classes are linked when the app is packed, and `pdb install` and the firmware read only that version (`PAPK file is not a valid PAPK: PAPK format version is not the one this build reads`). Sections are 2-byte aligned, so an image's pixels never land at an odd address; the firmware skips, rather than draws, an image whose pixels do and logs `[assets] <name> skipped: pixel data is not 2-byte aligned`.
 
 The `papk-info` tool prints both the manifest and the asset table:
 

@@ -447,3 +447,9 @@ this section wins.
   certificate key; with no verifier the handshake may finish and the records after it are read.
   Its first six inputs are the bugs it was written for (`fuzz/regress/tls_flight/finding-*`);
   the nightly's own `tls_server` finding is `finding-plaintext-certificate-verify`.
+- **2026-12-28, link layout 4.** A section holds no class file, so `link_class` no longer compares
+  the class it gets back with its input: `build::unlinked` must link to the same section bytes.
+  `class_section` now also resolves every constant-pool operand of validated bytecode.
+  `bytecode_check` lets the linker refuse checked code for one reason, a constant of the wrong kind
+  (`BadConstant`): the class it wraps the code in has only two usable ones. The seeds were
+  regenerated and `papk/finding-code-offset-underflow` rebuilt for the new format.

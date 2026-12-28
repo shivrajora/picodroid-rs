@@ -22,9 +22,12 @@ pub enum LinkError {
     BadInterface { index: u16 },
     /// A field or method whose name or descriptor is not a `Utf8` entry.
     BadMember { index: u16 },
-    /// A `Methodref` whose class is not a `Class` or whose name-and-type is
-    /// not a `NameAndType`.
-    BadMethodref { cp: u16 },
+    /// A `Methodref` or `Fieldref` whose class is not a `Class` or whose
+    /// name-and-type is not a `NameAndType`.
+    BadMemberRef { cp: u16 },
+    /// An `InvokeDynamic`, `Dynamic`, `MethodHandle` or `MethodType` whose
+    /// parts are the wrong kind or are not there.
+    BadDynamic { cp: u16 },
     /// A `String` entry that does not name a `Utf8`.
     BadString { cp: u16 },
     /// A method descriptor that does not parse, or has over 255 parameters.
@@ -40,9 +43,10 @@ pub enum LinkError {
     /// The table's header is not a link table of this version, or its
     /// length words disagree with the bytes it was read from.
     BadHeader,
-    /// A table word differs from what the class bytes derive to.
+    /// A table word is not what the rest of the table, the body or the pool
+    /// says it must be.
     WordMismatch { word: u16 },
-    /// A table word points outside the table or the class bytes.
+    /// A table word points outside the table, the body or the pool.
     BadOffset { word: u16 },
     /// A section header, directory or index that does not fit its bytes.
     BadSection,
@@ -83,6 +87,12 @@ pub enum LinkError {
     /// malformed switch table, an opcode no class file may hold
     /// (`crate::bytecode`). `pc` is the offending instruction.
     BadBytecode { pc: u16 },
+    /// An instruction whose constant-pool operand names no entry, or one of
+    /// a kind it cannot use. `pc` is the instruction.
+    BadConstant { pc: u16 },
+    /// An exception table entry that leaves the code or catches something
+    /// that is not a `Class`.
+    BadExceptionTable { method: u16 },
     /// A class's superclass chain never reaches a class outside the set:
     /// `A extends A`, or a longer loop. The runtime walks the chain
     /// unbounded.
@@ -106,13 +116,14 @@ impl LinkError {
             Self::BadSuperClass => "bad super_class",
             Self::BadInterface { .. } => "bad interface entry",
             Self::BadMember { .. } => "field or method name/descriptor is not Utf8",
-            Self::BadMethodref { .. } => "malformed Methodref",
+            Self::BadMemberRef { .. } => "malformed Methodref or Fieldref",
+            Self::BadDynamic { .. } => "malformed dynamic constant or method handle",
             Self::BadString { .. } => "String constant does not name a Utf8",
             Self::BadDescriptor { .. } => "malformed method descriptor",
             Self::BadBootstrapMethods => "malformed BootstrapMethods attribute",
             Self::BadUtf8 { .. } => "name is not valid UTF-8",
             Self::BadHeader => "not a link table (bad header)",
-            Self::WordMismatch { .. } => "link table disagrees with its class bytes",
+            Self::WordMismatch { .. } => "link table inconsistent",
             Self::BadOffset { .. } => "link table offset out of range",
             Self::BadSection => "class section header, directory or index out of bounds",
             Self::Misaligned => "class section is not 4-byte aligned",
@@ -127,6 +138,8 @@ impl LinkError {
             Self::PoolTooLarge => "Utf8 pool too large for one section",
             Self::BadPool => "Utf8 pool missing or misplaced",
             Self::BadBytecode { .. } => "malformed bytecode (operand, branch or switch table)",
+            Self::BadConstant { .. } => "bytecode names a constant of the wrong kind",
+            Self::BadExceptionTable { .. } => "malformed exception table",
             Self::SuperCycle { .. } => "superclass chain loops",
             Self::OutOfMemory => "out of memory",
             Self::Internal => "internal linker error",
@@ -141,7 +154,8 @@ impl core::fmt::Display for LinkError {
             Self::UnknownTag { cp, tag } => write!(f, " (cp #{cp}, tag {tag})"),
             Self::BadInterface { index } => write!(f, " (interface {index})"),
             Self::BadMember { index } => write!(f, " (member {index})"),
-            Self::BadMethodref { cp }
+            Self::BadMemberRef { cp }
+            | Self::BadDynamic { cp }
             | Self::BadString { cp }
             | Self::BadDescriptor { cp }
             | Self::BadUtf8 { cp } => {
@@ -151,7 +165,8 @@ impl core::fmt::Display for LinkError {
             Self::NameMismatch { idx } | Self::BadSuperIndex { idx } | Self::SuperCycle { idx } => {
                 write!(f, " (class {idx})")
             }
-            Self::BadBytecode { pc } => write!(f, " (pc {pc})"),
+            Self::BadBytecode { pc } | Self::BadConstant { pc } => write!(f, " (pc {pc})"),
+            Self::BadExceptionTable { method } => write!(f, " (method {method})"),
             Self::DuplicateClass { a, b } | Self::HashCollision { a, b } => {
                 write!(f, " (classes {a} and {b})")
             }

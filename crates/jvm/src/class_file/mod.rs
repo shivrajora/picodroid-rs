@@ -1,19 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! Class files and their link tables.
 //!
-//! A class arrives as two `&'static` slices in flash: the `.class` bytes
-//! with their `Utf8` constants moved into the section's shared pool, and
-//! the link table `class-link` built for them at pack time (an app) or
-//! firmware-build time (the framework) — every constant-pool offset or
-//! `Utf8` ref, the method and field tables, a hash per method signature and
-//! per superclass / interface name, a descriptor per `Methodref`, and where
-//! the pool is. Nothing is
-//! parsed at load and nothing is kept in RAM per class beyond
-//! [`ClassFile`]'s two pointers: [`ClassFile::linked`] checks the table's
-//! header and that is registration. The layout is documented in
-//! `crates/class-link/src/layout.rs`; the tables were validated against
-//! their class bytes when the set was packed, embedded or installed, so the
-//! runtime trusts them.
+//! A class arrives as two `&'static` slices in flash, what `class-link` made
+//! of its class file at pack time (an app) or firmware-build time (the
+//! framework): the link table — the method and field tables, a hash per
+//! method signature and per superclass / interface name, the constants the
+//! bytecode names and where the section's name pool is — and the body, the
+//! bytecode with its side tables and numeric constants. Nothing is parsed at
+//! load and nothing is kept in RAM per class beyond [`ClassFile`]'s two
+//! pointers: [`ClassFile::linked`] checks the table's header and that is
+//! registration. The layout is documented in
+//! `crates/class-link/src/layout.rs`; the classes were validated when the
+//! set was packed, embedded or installed, so the runtime trusts them.
 //!
 //! Until 2026-09 the same record (`Parsed`) was built lazily on first touch
 //! and boxed on the heap, ~360 B a class — the largest heap consumer on the
@@ -21,7 +19,10 @@
 
 use core::ptr::NonNull;
 
-pub use class_link::{FieldInfo, IfaceInfo, Link, LinkError, Linked, MethodInfo, MethodrefDesc};
+pub use class_link::{
+    Bootstrap, DynamicRef, FieldInfo, IfaceInfo, Link, LinkError, Linked, MemberRef, MethodInfo,
+    MethodrefDesc,
+};
 
 mod accessors;
 pub mod index;
@@ -39,20 +40,6 @@ std::thread_local! {
     pub static METHOD_NAME_READS: core::cell::Cell<usize> = const { core::cell::Cell::new(0) };
 }
 
-/// One entry in the BootstrapMethods class attribute, located in flash:
-/// the table keeps the attribute's offset and an entry is decoded on demand
-/// ([`ClassFile::bootstrap_method`]), so a class's bootstrap table costs no
-/// RAM.
-#[derive(Debug, Clone, Copy)]
-pub struct BootstrapMethod {
-    /// CP index of CONSTANT_MethodHandle for the bootstrap method.
-    pub method_ref: u16,
-    /// Byte offset of the first argument's CP index inside the class data.
-    pub(crate) args_off: u16,
-    /// Number of bootstrap arguments.
-    pub num_args: u16,
-}
-
 /// One entry in a method's exception table (try/catch region).
 #[derive(Debug, Clone, Copy)]
 pub struct ExceptionEntry {
@@ -66,11 +53,10 @@ pub struct ExceptionEntry {
     pub catch_type_index: u16,
 }
 
-/// A class file backed by a `&'static [u8]` slice in flash, with its link
-/// table beside it.
+/// A linked class in flash: its body and, beside it, its link table.
 #[derive(Debug)]
 pub struct ClassFile {
-    data: &'static [u8],
+    body: &'static [u8],
     /// The link table's first word; the table carries its own length
     /// ([`Link::from_raw`]). A thin pointer rather than a slice.
     link: NonNull<u16>,
@@ -89,7 +75,7 @@ unsafe impl Send for ClassFile {}
 unsafe impl Sync for ClassFile {}
 
 // Loosen only with a parity-audit update: 32 B on a 64-bit host, 16 B on
-// the device — the data slice's fat pointer, one thin pointer, the hash.
+// the device — the body slice's fat pointer, one thin pointer, the hash.
 const _: () = assert!(
     core::mem::size_of::<ClassFile>()
         == if cfg!(target_pointer_width = "64") {
@@ -105,18 +91,18 @@ const _: () = assert!(
 pub const CLASS_FILE_DELTA: usize = core::mem::size_of::<ClassFile>() - 16;
 
 impl ClassFile {
-    /// Register a class from its bytes and link table. O(1): the table's
-    /// header must name these bytes' length and resolve the class name;
-    /// the deep check ([`Link::validate`]) ran when the set was built.
+    /// Register a linked class. O(1): the table's header must name the
+    /// body's length and resolve the class name; the deep check
+    /// ([`Linked::validate`]) ran when the set was built.
     pub fn linked(l: Linked<'static>) -> Result<Self, LinkError> {
-        if l.link.class_len() != l.class.len() {
+        if l.link.body_len() != l.body.len() {
             return Err(LinkError::WordMismatch { word: 2 });
         }
         if l.name().is_none() {
-            return Err(LinkError::BadOffset { word: 13 });
+            return Err(LinkError::BadOffset { word: 14 });
         }
         Ok(Self {
-            data: l.class,
+            body: l.body,
             link: NonNull::from(&l.link.words()[0]),
             name_hash: l.link.name_hash(),
         })
@@ -126,8 +112,7 @@ impl ClassFile {
     /// the host's and the tests' way in, for class bytes that no packer has
     /// seen. The class is linked as a section of its own, which is leaked
     /// at a 4-aligned address as a flash image would be: a test's classes
-    /// live for the test, and a host tool's for the process. [`Self::data`]
-    /// is then the section's pooled copy, not `data`.
+    /// live for the test, and a host tool's for the process.
     #[cfg(any(test, feature = "link-at-load"))]
     pub fn parse(data: &[u8]) -> Result<Self, &'static str> {
         let bytes = class_link::build::link_class(data).map_err(|e| e.as_str())?;
@@ -158,20 +143,19 @@ impl ClassFile {
         unsafe { Link::from_raw(self.link.as_ptr()) }
     }
 
-    /// The class bytes with their table: where every read that needs both
-    /// lives.
+    /// The body with its table: where every read that needs both lives.
     #[inline]
     pub fn view(&self) -> Linked<'static> {
         Linked {
-            class: self.data,
+            body: self.body,
             link: self.link(),
         }
     }
 
-    /// Returns the raw bytecode slice backing this class file.
+    /// The class's body: bytecode, side tables and numeric constants.
     #[inline]
-    pub fn data(&self) -> &'static [u8] {
-        self.data
+    pub fn body(&self) -> &'static [u8] {
+        self.body
     }
 
     /// The class name, exactly as the class file spells it. The slice is
@@ -196,13 +180,10 @@ impl ClassFile {
     }
 }
 
-/// A method's exception table, decoded entry by entry from the class bytes
-/// (JVMS §4.7.3: a `u16` count then 8-byte entries, right after the
-/// bytecode). See [`ClassFile::exception_table`].
+/// A method's exception table, decoded entry by entry from the body. See
+/// [`ClassFile::exception_table`].
 pub struct ExceptionTable {
-    data: &'static [u8],
-    pos: usize,
-    remaining: usize,
+    entries: core::slice::Iter<'static, [u8; 8]>,
 }
 
 impl Iterator for ExceptionTable {
@@ -210,12 +191,7 @@ impl Iterator for ExceptionTable {
 
     #[inline]
     fn next(&mut self) -> Option<ExceptionEntry> {
-        if self.remaining == 0 {
-            return None;
-        }
-        let e = self.data.get(self.pos..self.pos + 8)?;
-        self.pos += 8;
-        self.remaining -= 1;
+        let e = self.entries.next()?;
         Some(ExceptionEntry {
             start_pc: u16::from_be_bytes([e[0], e[1]]),
             end_pc: u16::from_be_bytes([e[2], e[3]]),
@@ -225,7 +201,7 @@ impl Iterator for ExceptionTable {
     }
 
     fn size_hint(&self) -> (usize, Option<usize>) {
-        (self.remaining, Some(self.remaining))
+        self.entries.size_hint()
     }
 }
 

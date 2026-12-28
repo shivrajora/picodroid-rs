@@ -12,13 +12,13 @@
 //! by a MANIFEST section, a CLASSES section, optionally an ASSETS section and
 //! optionally a RESOURCES section.  All integers are little-endian.
 //!
-//! This is format **v3** (2026-10): the CLASSES section is a
-//! [`class_link::ClassSection`] — every class with the link table
-//! `class-link` built for it at pack time, plus a sorted class index — so the
-//! JVM parses nothing at load and resolves by hash
-//! (docs/designs/class-link-2026-09.md). v3 moved every class's `Utf8`
-//! constants into one pool per section (link layout 3); v2 (2026-09) kept
-//! them in each class file. v1 and v2 files are refused
+//! This is format **v4** (2026-12): the CLASSES section is a
+//! [`class_link::ClassSection`] — every class as `class-link` linked it at
+//! pack time, plus a sorted class index — so the JVM parses nothing at load
+//! and resolves by hash (docs/designs/class-link-2026-09.md). v4 dropped the
+//! class-file bytes (link layout 4): a class is its table and a body of
+//! bytecode and constants. v2 (2026-09) and v3 (2026-10, one name pool a
+//! section) kept a class file beside each table. Older files are refused
 //! ([`PapkError::UnsupportedVersion`]); nothing was deployed that carried
 //! them, so no reader for an old layout exists.
 //!
@@ -38,7 +38,7 @@
 //! ```text
 //! File header (28 bytes):
 //!   [0..4]   magic:            b"PAPK"
-//!   [4..6]   version_major:    u16 LE  (3)
+//!   [4..6]   version_major:    u16 LE  (4)
 //!   [6..8]   version_minor:    u16 LE  (0)
 //!   [8..12]  section_count:    u32 LE
 //!   [12..16] manifest_offset:  u32 LE  (offset to MANIFEST section header)
@@ -141,13 +141,13 @@ use core::str;
 
 /// The four magic bytes at the start of every PAPK file.
 pub const MAGIC: &[u8; 4] = b"PAPK";
-/// The only `version_major` this parser accepts: v3, the linked-class
-/// format with a pooled section. A v1 or v2 file is refused with
+/// The only `version_major` this parser accepts: v4, linked classes with no
+/// class file beside them. An older file is refused with
 /// [`PapkError::UnsupportedVersion`]; the message to its owner is "re-pack
 /// with the current toolchain".
-pub const SUPPORTED_VERSION_MAJOR: u16 = 3;
+pub const SUPPORTED_VERSION_MAJOR: u16 = 4;
 /// `version_major` the writer emits.
-pub const VERSION_MAJOR: u16 = 3;
+pub const VERSION_MAJOR: u16 = 4;
 /// `version_minor` the writer emits.
 pub const VERSION_MINOR: u16 = 0;
 /// Byte length of the file header (`resources_offset` included).
@@ -334,24 +334,23 @@ pub struct SectionHeader {
     pub crc32: u32,
 }
 
-/// One class from the CLASSES section: its bytes and its link table.
+/// One class from the CLASSES section, linked.
 pub struct ClassEntry<'a> {
     /// JVM internal class name (e.g. `"helloworld/HelloWorld"`), as the
     /// class file spells it (read through the link table).
     pub name: &'a [u8],
-    /// The class's bytes as the section holds them: the `.class` file with
-    /// each `Utf8` entry's bytes moved to the section's pool
-    /// (`class_link::build::unpooled_class` puts them back).
+    /// The class's body: its bytecode, side tables and numeric constants
+    /// (`class_link::build::unlinked` writes a class file again).
     pub data: &'a [u8],
     /// The class's link table.
     pub link: class_link::Link<'a>,
 }
 
 impl<'a> ClassEntry<'a> {
-    /// The bytes with their table, as the JVM registers them.
+    /// The body with its table, as the JVM registers them.
     pub fn linked(&self) -> class_link::Linked<'a> {
         class_link::Linked {
-            class: self.data,
+            body: self.data,
             link: self.link,
         }
     }
@@ -373,7 +372,7 @@ impl<'a> ClassIter<'a> {
         self.next += 1;
         Some(ClassEntry {
             name: linked.name()?,
-            data: linked.class,
+            data: linked.body,
             link: linked.link,
         })
     }

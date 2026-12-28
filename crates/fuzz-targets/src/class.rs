@@ -2,9 +2,9 @@
 //! Class sections and the class linker: the tables the JVM reads through
 //! `Link::from_raw` once the deep check has passed.
 
-use class_link::build::{build_section, link_class as link, simple_class, unpooled_class};
-use class_link::bytecode::check_code;
-use class_link::{name_hash, ClassSection, Link, Linked};
+use class_link::build::{build_section, link_class as link, simple_class, unlinked};
+use class_link::bytecode::{check_code, walk_code};
+use class_link::{name_hash, ClassSection, Link, LinkError, Linked};
 use papk_format::AlignedBuf;
 
 /// Any bytes as a class section (the CLSS section of a PAPK).
@@ -40,15 +40,15 @@ pub fn read_validated(s: &ClassSection<'_>) {
         for m in c.link.methods() {
             assert!(c.method_name(m).is_some() && c.method_descriptor(m).is_some());
             if m.has_code() {
-                // `method_max_stack` and friends read at −8, −6 and −4.
-                assert!(m.code_offset >= 8, "code at {}", m.code_offset);
+                // `method_max_stack` and friends read at −6, −4 and −2.
+                assert!(m.code_offset >= 6, "code at {}", m.code_offset);
                 let code = c.method_code(m);
                 assert_eq!(code.len(), c.method_code_len(m), "bytecode past the class");
-                assert_eq!(
-                    check_code(code),
-                    Ok(()),
-                    "linked bytecode the checker refuses"
-                );
+                constants_resolve(&c, code);
+                for e in c.exception_table(m) {
+                    let catch = u16::from_be_bytes([e[6], e[7]]) as usize;
+                    assert!(catch == 0 || c.cp_class_name(catch).is_some());
+                }
             }
         }
         read_class(&c);
@@ -58,6 +58,35 @@ pub fn read_validated(s: &ClassSection<'_>) {
         assert_eq!(name_hash(c.name().unwrap()), e.hash, "index hash");
     }
     read_literals(s);
+}
+
+/// Every constant an instruction names is there and reads as what the
+/// instruction uses it for.
+fn constants_resolve(c: &Linked<'_>, code: &[u8]) {
+    let walked = walk_code(code, &mut |pc, op, index| {
+        let i = index as usize;
+        let there = match op {
+            0x12 | 0x13 => {
+                c.cp_integer(i).is_some()
+                    || c.cp_float(i).is_some()
+                    || c.cp_class_name(i).is_some()
+                    || c.cp_string_utf8(i).is_some()
+                    || c.cp_method_handle(i).is_some()
+                    || c.cp_method_type(i).is_some()
+                    || c.cp_dynamic(i).is_some()
+            }
+            0x14 => c.cp_long(i).is_some() || c.cp_double(i).is_some() || c.cp_dynamic(i).is_some(),
+            0xb2..=0xb5 => c.cp_fieldref(i).is_some(),
+            0xb6..=0xb9 => c.cp_methodref(i).is_some(),
+            0xba => c
+                .cp_invoke_dynamic(i)
+                .is_some_and(|(b, _, _)| c.bootstrap(b).is_some()),
+            _ => c.cp_class_name(i).is_some(),
+        };
+        assert!(there, "opcode {op:#x} at {pc} names no constant {i}");
+        Ok(())
+    });
+    assert_eq!(walked, Ok(()), "linked bytecode the checker refuses");
 }
 
 /// The same reads with nothing assumed: an unvalidated section must refuse
@@ -105,7 +134,7 @@ fn read_class(c: &Linked<'_>) {
         l.name_hash(),
         l.super_hash(),
         l.own_slots(),
-        l.source_file_idx(),
+        c.source_file(),
     );
     for f in l.interfaces() {
         let _ = (c.interface_name(f), f.hash());
@@ -115,7 +144,7 @@ fn read_class(c: &Linked<'_>) {
     }
     for m in l.methods() {
         let _ = (c.method_name(m), c.method_descriptor(m), l.method_index(m));
-        let _ = (c.method_name_index(m), c.method_descriptor_index(m));
+        let _ = (c.exception_table(m), c.line_table(m));
         let _ = (
             c.method_max_stack(m),
             c.method_max_locals(m),
@@ -123,17 +152,17 @@ fn read_class(c: &Linked<'_>) {
         );
     }
     for i in 0..l.cp_count() {
-        let _ = (l.cp_tag(i), l.cp_word(i), l.cp_offset(i));
-        let _ = (l.string_desc(i), l.methodref_desc(i), c.utf8(i));
-        let _ = (
-            c.cp_class_name(i),
-            c.cp_member_ref(i),
-            c.cp_name_and_type(i),
-        );
-        let _ = c.cp_string_utf8(i);
+        let _ = (l.cp_tag(i), l.cp_word(i), l.string_desc(i));
+        let _ = (l.methodref_desc(i), l.fieldref_desc(i));
+        let _ = (c.cp_class_name(i), c.cp_methodref(i), c.cp_fieldref(i));
+        let _ = (c.cp_string_utf8(i), c.cp_integer(i), c.cp_float(i));
+        let _ = (c.cp_long(i), c.cp_double(i), c.cp_method_type(i));
+        let _ = (c.cp_method_handle(i), c.cp_invoke_dynamic(i));
+        let _ = c.cp_dynamic(i);
     }
-    for d in l.strings() {
-        let _ = c.string_bytes(d);
+    for i in 0..c.bootstraps().min(1024) as u16 {
+        let Some(b) = c.bootstrap(i) else { break };
+        let _ = (0..b.num_args as usize).all(|k| c.bootstrap_arg(&b, k).is_some());
     }
 }
 
@@ -146,8 +175,8 @@ fn read_literals(s: &ClassSection<'_>) {
 
 /// Any bytes as a `.class` file, through the linker papk-pack runs. What
 /// links must build a section the deep check accepts — the builder and the
-/// validator held to one rule — and must unpool back to the bytes it came
-/// from, which is what `papk-pack --repack` relies on.
+/// validator held to one rule — and must unlink to a class file that links
+/// to the same bytes, which is what `papk-pack --repack` relies on.
 pub fn link_class(data: &[u8]) {
     let Ok(section) = link(data) else {
         return;
@@ -159,11 +188,19 @@ pub fn link_class(data: &[u8]) {
     }
     read_validated(&s);
     let c = s.class(0).expect("one class");
-    assert_eq!(
-        unpooled_class(&c).as_deref(),
-        Ok(data),
-        "unpooling does not give back the class that was linked"
-    );
+    match unlinked(&c) {
+        Ok(file) => assert_eq!(
+            link(&file).as_deref(),
+            Ok(&section[..]),
+            "the unlinked class is not the one that was linked"
+        ),
+        // Only a class at the size limit has no room for the names'
+        // entries written out again.
+        Err(e) => assert!(
+            e == LinkError::ClassTooLarge && data.len() > 32 * 1024,
+            "a linked class does not unlink: {e:?}"
+        ),
+    }
 }
 
 /// The pack-time bytecode checker, on its own and inside a class: any code
@@ -177,6 +214,8 @@ pub fn bytecode_check(data: &[u8]) {
     let class = simple_class(b"F", b"java/lang/Object", Some(data));
     let linked = build_section(&[&class]);
     match (&alone, &linked) {
+        // `simple_class`'s constants are few, and none a member reference.
+        (Ok(()), Err(LinkError::BadConstant { .. })) => {}
         (Ok(()), Err(e)) => panic!("checked code that does not link: {e:?}"),
         (Err(e), Ok(_)) => panic!("linked code the checker refuses: {e:?}"),
         _ => {}

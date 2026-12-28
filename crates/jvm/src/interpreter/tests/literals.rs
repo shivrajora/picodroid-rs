@@ -10,14 +10,20 @@ use crate::Jvm;
 use alloc::vec;
 use class_link::{string_hash, ClassSection};
 
-/// A class with one `String` constant per entry of `strings`, in order;
-/// returns the class bytes and each constant's CP index.
+/// A class whose method loads one `String` constant per entry of `strings`,
+/// in order; returns the class bytes and each constant's index once linked.
 fn class_with(name: &str, strings: &[&str]) -> (&'static [u8], Vec<u16>) {
     let mut a = Asm::new();
     let this = a.class(name);
     let obj = a.class(c::java_lang_Object);
-    let idx = strings.iter().map(|s| a.string(s)).collect();
-    (a.finish(0x0001, this, obj, &[], None), idx)
+    let mut code = Vec::new();
+    for s in strings {
+        code.extend_from_slice(&[0x12, a.string(s) as u8, 0x57]); // ldc; pop
+    }
+    code.extend_from_slice(&[0x03, 0xAC]); // iconst_0; ireturn
+    let class = a.finish(0x0001, this, obj, &[], Some((1, &code, &[])));
+    // Linked, the constants the code names are all there are.
+    (class, (1..=strings.len() as u16).collect())
 }
 
 /// A packed section over `classes`, leaked at a 4-aligned address as a

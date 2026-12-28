@@ -196,13 +196,6 @@ fn truncated_returns_error() {
 }
 
 #[test]
-fn cp_utf8_wrong_tag_returns_none() {
-    let cf = ClassFile::parse(spelled(MINIMAL_CLASS)).unwrap();
-    // CP #1 is a Class entry (tag=7), not a Utf8 entry — must return None
-    assert_eq!(cf.cp_utf8(1), None);
-}
-
-#[test]
 fn super_class_name_is_none_for_object_parent() {
     // MINIMAL_CLASS extends java/lang/Object — should return None
     let cf = ClassFile::parse(spelled(MINIMAL_CLASS)).unwrap();
@@ -365,21 +358,20 @@ fn registration_keeps_no_per_class_ram() {
     assert_eq!(
         core::mem::size_of::<ClassFile>(),
         expected,
-        "a ClassFile is the data slice, one thin pointer and the name hash"
+        "a ClassFile is the body slice, one thin pointer and the name hash"
     );
     let cf = ClassFile::register(spelled(MINIMAL_CLASS)).unwrap();
     assert_eq!(cf.class_name(), Some(b"TC" as &[u8]));
     assert_eq!(cf.methods().len(), 1);
     assert_eq!(cf.name_hash(), class_link::name_hash(b"TC"));
-    // The table validates against the bytes it was built for.
-    cf.link().validate(cf.data()).unwrap();
+    cf.view().validate().unwrap();
     // `register` and `parse` are the same operation now.
     let again = ClassFile::parse(spelled(MINIMAL_CLASS)).unwrap();
     assert_eq!(again.link().words(), cf.link().words());
 }
 
 #[test]
-fn method_dimensions_come_from_the_class_bytes() {
+fn method_dimensions_come_from_the_body() {
     let cf = ClassFile::parse(spelled(MINIMAL_CLASS)).unwrap();
     let m = &cf.methods()[0];
     assert!(m.has_code());
@@ -388,7 +380,8 @@ fn method_dimensions_come_from_the_class_bytes() {
     assert_eq!(cf.method_code_len(m), 1);
     assert_eq!(cf.method_descriptor(m), Some(&b"()V"[..]));
     assert_eq!(cf.exception_table(m).len(), 0);
-    assert_eq!(cf.methodref_desc(1), None, "#1 is a Class entry");
+    assert_eq!(cf.methodref_desc(0), None);
+    assert_eq!(cf.methodref_desc(1), None, "its bytecode names no constant");
 }
 
 // ── Constant-pool tags nothing resolves ───────────────────────────────────

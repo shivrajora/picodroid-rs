@@ -24,12 +24,11 @@ fn framework_classes() -> Vec<ClassFile> {
     classes
 }
 
-/// Every table re-derives from its class bytes, and re-linking the class
-/// files on the host gives the section byte for byte: the embedded section
-/// is what the builder produces, not a stale or hand-edited blob. The class
-/// files come back from the section itself (`unpooled_class` puts each
-/// class's Utf8 constants back from the shared pool), so this also pins
-/// that round trip over the whole corpus.
+/// Every class validates, and re-linking the section's classes on the host
+/// gives it byte for byte: the embedded section is what the builder
+/// produces, not a stale or hand-edited blob. The class files come from the
+/// section itself (`unlinked`), so this also pins that round trip over the
+/// whole corpus.
 #[test]
 fn framework_section_relinks_byte_for_byte() {
     let section = framework_section();
@@ -38,7 +37,7 @@ fn framework_section_relinks_byte_for_byte() {
         .expect("framework class section validates");
     let class_files: Vec<Vec<u8>> = section
         .classes()
-        .map(|l| class_link::build::unpooled_class(&l).expect("unpool"))
+        .map(|l| class_link::build::unlinked(&l).expect("unlink"))
         .collect();
     assert_eq!(class_files.len(), FRAMEWORK_CLASS_COUNT);
     let refs: Vec<&[u8]> = class_files.iter().map(|c| c.as_slice()).collect();
@@ -51,36 +50,26 @@ fn framework_section_relinks_byte_for_byte() {
     );
     for (l, file) in section.classes().zip(&class_files) {
         assert_eq!(&file[..4], &[0xCA, 0xFE, 0xBA, 0xBE]);
-        assert!(l.class.len() < file.len());
+        assert!(l.body.len() < file.len());
     }
 }
 
-/// The framework's Utf8 constants are pooled once each: the section is
-/// smaller than its class files by most of what they repeat.
+/// The pool holds each name once, none of a class file's own (`Code`,
+/// `LineNumberTable`, …), and is well inside what a ref reaches.
 #[test]
-fn framework_utf8_constants_are_pooled() {
-    let section = framework_section();
-    let pool = section.pool();
-    let (mut entries, mut plain) = (0usize, 0usize);
-    for l in section.classes() {
-        for i in 0..l.link.cp_count() {
-            if let Some(b) = l.utf8(i) {
-                entries += 1;
-                plain += b.len();
-            }
-        }
+fn the_name_pool_holds_no_class_file_framing() {
+    let pool = framework_section().pool();
+    let mut seen = std::collections::HashSet::new();
+    let mut at = 0;
+    while at < pool.len() {
+        let e = class_link::classfile::utf8_at(pool, at).expect("the pool's entries tile it");
+        assert!(seen.insert(e), "{:?} twice", core::str::from_utf8(e));
+        at = (at + 2 + e.len()).next_multiple_of(class_link::classfile::POOL_ALIGN);
     }
-    assert!(
-        pool.len() < plain,
-        "pool {} B, Utf8 {} B",
-        pool.len(),
-        plain
-    );
+    for name in ["Code", "LineNumberTable", "BootstrapMethods", "SourceFile"] {
+        assert!(!seen.contains(name.as_bytes()), "{name} is in the pool");
+    }
     assert!(pool.len() <= class_link::section::MAX_POOL_BYTES / 2);
-    eprintln!(
-        "framework Utf8: {entries} entries, {plain} B as class files, {} B pooled",
-        pool.len()
-    );
 }
 
 /// The framework's string constants are pooled once each: fewer rows than
@@ -177,72 +166,43 @@ fn signature_hashes_are_unique_within_every_framework_class() {
     }
 }
 
-/// How much of the embedded section is class-file framing the link table
-/// has made redundant: the `method_info` header and `Code` preamble of every
-/// method (8 B + 18 B; the table locates the code and reads `max_stack`,
-/// `max_locals` and the name and descriptor refs out of that framing), and
-/// the fixed constant-pool entries (tag bytes — the table packs the tags
-/// already — and the payload of `Class`, `String`, the three `*ref` kinds
-/// and `NameAndType`). The sizing behind the class store's flash half in
-/// docs/quality-roadmap.md; printed with `--nocapture`, never a gate.
+/// Where the section's bytes go. The numbers are printed for the design
+/// record; what is asserted is that a class costs its records and little
+/// else: over the corpus, bytecode is the largest single part and the table
+/// is no bigger than twice it.
 #[test]
-fn framework_class_file_framing() {
-    use class_link::classfile::{
-        fixed_entry_len, walk_cp, Utf8Form, TAG_CLASS, TAG_FIELDREF, TAG_INTERFACE_METHODREF,
-        TAG_METHODREF, TAG_NAME_AND_TYPE, TAG_STRING, TAG_UTF8,
-    };
+fn framework_section_breakdown() {
     let section = framework_section();
-    let (mut classes, mut class_bytes, mut methods, mut with_code) =
-        (0usize, 0usize, 0usize, 0usize);
-    let (mut tag_bytes, mut class_string, mut refs, mut name_and_type, mut other) =
-        (0usize, 0usize, 0usize, 0usize, 0usize);
+    let (mut classes, mut methods, mut with_code) = (0usize, 0usize, 0usize);
+    let (mut code, mut side, mut other) = (0usize, 0usize, 0usize);
+    let (mut constants, mut cp, mut members, mut refs) = (0usize, 0usize, 0usize, 0usize);
     for l in section.classes() {
         classes += 1;
-        class_bytes += l.class.len();
-        for m in l.link.methods() {
+        let t = &l.link;
+        let (mut c, mut s) = (0, 0);
+        for m in t.methods() {
             methods += 1;
-            if m.code_offset != 0 {
-                with_code += 1;
-            }
+            with_code += m.has_code() as usize;
+            c += l.method_code(m).len();
+            s += 8 * l.exception_table(m).len() + 4 * l.line_table(m).len();
         }
-        walk_cp(l.class, Utf8Form::Pooled, |_, tag, _| {
-            if tag == 0 {
-                return Ok(());
-            }
-            tag_bytes += 1;
-            if tag == TAG_UTF8 {
-                return Ok(());
-            }
-            let payload = fixed_entry_len(tag).expect("known tag");
-            match tag {
-                TAG_CLASS | TAG_STRING => class_string += payload,
-                TAG_FIELDREF | TAG_METHODREF | TAG_INTERFACE_METHODREF => refs += payload,
-                TAG_NAME_AND_TYPE => name_and_type += payload,
-                _ => other += payload,
-            }
-            Ok(())
-        })
-        .expect("pooled class walks");
+        code += c;
+        side += s;
+        other += l.body.len() - c - s;
+        constants += t.cp_count() - 1;
+        cp += 2 * (t.cp_count() + t.cp_count().div_ceil(2));
+        members += 6 * (t.fields_len() + t.statics_len() + t.ifaces_len()) + 12 * t.methods_len();
+        refs += 8 * t.mrefs_len() + 6 * t.frefs_len() + 4 * t.strs_len();
     }
-    let method_framing = methods * 8 + with_code * 18;
-    let cp_framing = tag_bytes + class_string + refs + name_and_type;
+    let tables = 2 * class_link::HEADER_WORDS * classes + cp + members + refs;
     println!(
-        "framing: {} classes, section {} B, class bytes {} B; methods {} ({} with code) \
-         method framing {} B; cp framing {} B (tags {}, Class/String {}, refs {}, NameAndType {}; \
-         other payload {} B); total removable {} B",
-        classes,
+        "framework section {} B: {classes} classes, {methods} methods ({with_code} with code), \
+         {constants} constants; code {code} B, exception and line tables {side} B, preambles \
+         and constants {other} B; tables {tables} B (constant words {cp}, members {members}, \
+         references {refs}); pool {} B",
         section.as_bytes().len(),
-        class_bytes,
-        methods,
-        with_code,
-        method_framing,
-        cp_framing,
-        tag_bytes,
-        class_string,
-        refs,
-        name_and_type,
-        other,
-        method_framing + cp_framing
+        section.pool().len(),
     );
-    assert!(method_framing > 0 && cp_framing > 0);
+    assert!(with_code > 0 && code > 0);
+    assert!(tables < 2 * code, "tables {tables} B for {code} B of code");
 }

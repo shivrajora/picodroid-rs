@@ -970,7 +970,7 @@ fn a_native_call_hands_the_handler_its_site_and_rewalk_depth() {
         &[],
     );
     assert!(matches!(r, Err(JvmError::NoSuchMethod)));
-    let site = SiteKey::cp(0, twice);
+    let site = SiteKey::cp(0, 1); // the only constant the linked code names
     assert_eq!(
         handler.0,
         vec![(Some((site, 0)), "Probe"), (Some((site, 1)), OBJ)]
@@ -1018,7 +1018,7 @@ fn a_claim_up_the_chain_is_remembered_and_taken_first() {
         seen: Vec::new(),
         claim: true,
     };
-    let site = SiteKey::cp(0, twice);
+    let site = SiteKey::cp(0, 1); // the only constant the linked code names
     let call = |h: &mut Harness, handler: &mut Claimer| {
         handler.seen.clear();
         execute(

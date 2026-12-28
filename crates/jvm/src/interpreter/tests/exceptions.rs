@@ -1170,7 +1170,8 @@ fn exception_table_decodes_from_flash() {
         .exception_table(m)
         .map(|e| (e.start_pc, e.end_pc, e.handler_pc, e.catch_type_index))
         .collect();
-    assert_eq!(table, [(0, 8, 10, 5)]);
+    // The class file's #5 is the first constant kept.
+    assert_eq!(table, [(0, 8, 10, 1)]);
     assert_eq!(cf.exception_table(m).len(), 1);
 
     let cf = ClassFile::parse(spelled(CLASS_TEST_CATCH_ALL)).unwrap();

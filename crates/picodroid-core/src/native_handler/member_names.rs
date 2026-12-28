@@ -37,7 +37,6 @@
 #[cfg(test)]
 mod tests {
     use crate::shrink_names::{unshrink_class, unshrink_member};
-    use pico_jvm::class_file::ClassFile;
     use std::collections::BTreeSet;
     use std::path::{Path, PathBuf};
 
@@ -52,10 +51,8 @@ mod tests {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
     }
 
-    fn utf8(cf: &ClassFile, idx: u16) -> String {
-        core::str::from_utf8(cf.cp_utf8(idx).expect("utf8 index"))
-            .expect("utf8")
-            .to_string()
+    fn utf8(name: Option<&[u8]>) -> &str {
+        core::str::from_utf8(name.expect("a pool entry")).expect("utf8")
     }
 
     /// `(is_method, original name)` for every declared member of every
@@ -66,15 +63,14 @@ mod tests {
         for cf in crate::framework_classes::class_files() {
             classes += 1;
             for m in cf.methods() {
-                let name =
-                    unshrink_member(&utf8(&cf, cf.method_name_index(m).unwrap())).to_string();
+                let name = unshrink_member(utf8(cf.method_name(m))).to_string();
                 if name.starts_with('<') {
                     continue;
                 }
                 rows.insert((true, name));
             }
             for f in cf.fields().iter().chain(cf.static_fields()) {
-                let name = unshrink_member(&utf8(&cf, f.name_index)).to_string();
+                let name = unshrink_member(utf8(cf.view().field_name(f))).to_string();
                 rows.insert((false, name));
             }
         }

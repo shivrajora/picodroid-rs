@@ -2,7 +2,7 @@
 use super::*;
 use alloc::boxed::Box;
 use alloc::vec::Vec;
-use class_link::build::{build_section_named, minimal_class};
+use class_link::build::{build_section_named, link_class, minimal_class, unlinked};
 
 /// A v2 PAPK built by hand (no `PapkBuilder`, so the reader is tested
 /// against the layout and not against the writer): `entries` in the
@@ -133,8 +133,8 @@ fn test_classes_iter() {
     assert_eq!(classes.len(), 2);
     assert_eq!(classes[0].name, b"foo/Bar");
     assert_eq!(
-        class_link::build::unpooled_class(&classes[0].linked()).unwrap(),
-        bar
+        link_class(&unlinked(&classes[0].linked()).unwrap()),
+        link_class(&bar)
     );
     assert_eq!(classes[0].link.methods_len(), 0);
     assert_eq!(
@@ -143,8 +143,8 @@ fn test_classes_iter() {
     );
     assert_eq!(classes[1].name, b"lib/Util");
     assert_eq!(
-        class_link::build::unpooled_class(&classes[1].linked()).unwrap(),
-        util
+        link_class(&unlinked(&classes[1].linked()).unwrap()),
+        link_class(&util)
     );
     // Both spell java/lang/Object; the section holds it once.
     assert_eq!(

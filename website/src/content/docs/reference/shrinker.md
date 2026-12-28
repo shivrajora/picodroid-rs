@@ -325,11 +325,13 @@ name, of its superclass and of each interface, and a signature hash
 by name hash (`crates/class-link`). The hashes are 32-bit FNV-1a over the
 names as the class file spells them, so under `--shrink` they are hashes
 of the shrunk names, the same ones the runtime computes over its `c::` /
-`m::` constants. Nothing in the shrinker changed for it. Since PAPK v3
-(2026-10-13) the section also keeps every `Utf8` constant of the set once,
-in a shared pool, and each class keeps only the entry's tag byte, so the
-bytes in the PAPK are what the shrinker wrote minus those constants;
-`class_link::build::unpooled_class` puts them back.
+`m::` constants. Nothing in the shrinker changed for it. Since PAPK v4
+(2026-12-28) a section holds no class files at all: every name, descriptor
+and string of the set is in one shared pool, and a class is its table and
+its bytecode, with only the constants its code uses. A shrunk name
+therefore costs its bytes once in a PAPK, however many classes spell it.
+`papk-pack --repack` writes class files again from the linked ones
+(`class_link::build::unlinked`): equivalent, not byte-identical.
 
 Two names in one set that hash alike cannot be told apart by the index,
 so the linker refuses the set (`two class names hash alike`), as it
@@ -631,8 +633,8 @@ directory's state after it). `pdb install` hard-refuses old `picodroid/2.0`
 firmware (you must reflash via SWD) since it can't verify compatibility.
 
 Before either gate, and whatever the flags, the host checks the file's
-structure: a PAPK in format version 1, or one whose link tables do not
-match its class bytes, is refused without the device being asked. See
+structure: a PAPK in an older format version, or one whose linked classes
+do not check out, is refused without the device being asked. See
 [`pdb install`](/reference/pdb-commands/#install).
 
 For testing, `pdb install` accepts two flags (used by the HIL reject rows):

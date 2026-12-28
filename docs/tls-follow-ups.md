@@ -92,3 +92,11 @@ three marked `PICODROID` changes (`set_ca`, no `unwrap` on a malformed RSA key, 
 SAN matching); no upstream pull requests are planned. A future bump re-applies the patches
 listed in its `README-PICODROID.md`; the crate's tests and examples are not vendored.
 
+## TLS-11: Tell embedded-tls upstream about the authentication holes
+
+**Status: open. Human.** The 2026-12-28 review found that the vendored client opened a session with a
+server that never sent a certificate, and that its `rustpki` verifier let any certificate under a
+trusted root issue others. Fixed in the fork (patches 5 to 8 of its `README-PICODROID.md`) with
+regressions under `fuzz/regress/tls_flight` and `crates/pd-tls/tests/chain.rs`. The code is
+upstream's, so its other users have both; report it privately **before** this branch is pushed,
+because the fix describes the attack. Picodroid firmware from v0.35.0 on is affected.

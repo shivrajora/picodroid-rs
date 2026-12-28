@@ -196,7 +196,6 @@ mod tests {
     use super::{CONTRACT_HINTS, NAME_ONLY_CLASSES, TOLERATED};
     use crate::native_method_tables_tests::{ALL_HANDLED, PLATFORM_BUILTIN_METHODS};
     use crate::shrink_names::{unshrink_class, unshrink_descriptor, unshrink_member};
-    use pico_jvm::class_file::ClassFile;
     use pico_jvm::interpreter::{BUILTIN_INTERFACES, BUILTIN_SUPER};
     use pico_jvm::native::{
         BuiltinMethodRow, BUILTIN_CLASS_NAMES, BUILTIN_INTERFACE_METHODS, BUILTIN_METHODS,
@@ -230,13 +229,9 @@ mod tests {
         )
     }
 
-    fn utf8(cf: &ClassFile, index: u16, what: &str) -> String {
-        core::str::from_utf8(
-            cf.cp_utf8(index)
-                .unwrap_or_else(|| panic!("{what}: constant-pool index {index} is not Utf8")),
-        )
-        .unwrap_or_else(|_| panic!("{what}: not UTF-8"))
-        .to_string()
+    fn utf8<'a>(name: Option<&'a [u8]>, what: &str) -> &'a str {
+        core::str::from_utf8(name.unwrap_or_else(|| panic!("{what}: not a pool entry")))
+            .unwrap_or_else(|_| panic!("{what}: not UTF-8"))
     }
 
     /// A hierarchy edge of an SDK class file: `("@extends" | "@implements",
@@ -283,25 +278,19 @@ mod tests {
                 if m.access_flags & ACC_PRIVATE != 0 {
                     continue;
                 }
-                let name =
-                    unshrink_member(&utf8(&cf, cf.method_name_index(m).unwrap(), "method name"))
-                        .to_string();
+                let name = unshrink_member(utf8(cf.method_name(m), "method name")).to_string();
                 if name == "<clinit>" {
                     continue;
                 }
-                let desc = utf8(
-                    &cf,
-                    cf.method_descriptor_index(m).unwrap(),
-                    "method descriptor",
-                );
-                rows.insert((class.to_string(), name, unshrink_descriptor(&desc)));
+                let desc = utf8(cf.method_descriptor(m), "method descriptor");
+                rows.insert((class.to_string(), name, unshrink_descriptor(desc)));
             }
             // FieldInfo carries no access flags; a private field row is
             // harmless (javac already refuses the access).
             for f in cf.fields().iter().chain(cf.static_fields()) {
-                let name = unshrink_member(&utf8(&cf, f.name_index, "field name")).to_string();
-                let desc = utf8(&cf, f.descriptor_index, "field descriptor");
-                rows.insert((class.to_string(), name, unshrink_descriptor(&desc)));
+                let name = unshrink_member(utf8(cf.view().field_name(f), "field name")).to_string();
+                let desc = utf8(cf.field_descriptor(f), "field descriptor");
+                rows.insert((class.to_string(), name, unshrink_descriptor(desc)));
             }
         }
         (rows, classes, edges)

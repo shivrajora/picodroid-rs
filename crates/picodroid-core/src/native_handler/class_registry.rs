@@ -269,7 +269,7 @@ mod tests {
             .fields()
             .iter()
             .map(|f| {
-                core::str::from_utf8(intent.cp_utf8(f.name_index).expect("field name"))
+                core::str::from_utf8(intent.view().field_name(f).expect("field name"))
                     .expect("field name is UTF-8")
             })
             .collect();
@@ -374,7 +374,7 @@ mod tests {
                 .iter()
                 .any(|m| m.code_offset != 0 || m.access_flags & ACC_NATIVE != 0);
             if !has_body {
-                bodiless.push((original, cf.data().len()));
+                bodiless.push((original, cf.body().len()));
             }
         }
         assert!(

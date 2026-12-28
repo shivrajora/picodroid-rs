@@ -7,7 +7,7 @@ use alloc::collections::BTreeMap;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use crate::build::{build_section, class_index, link_class, unpooled_class};
+use crate::build::{build_section, class_index, link_class, unlinked};
 use crate::fixture::FIXTURE;
 use crate::*;
 
@@ -83,24 +83,29 @@ fn one(class: &[u8]) -> Sec {
 fn base_links_and_validates() {
     let s = one(BASE);
     let l = s.class(0);
-    l.link.validate(l.class).unwrap();
+    l.validate().unwrap();
+    relinks(&s.section());
     assert_eq!(l.link.total_words() % 2, 0);
-    // Five Utf8 entries, each down to its tag byte.
-    let utf8_bytes = 4 + 16 + 5 + 3 + 4;
-    assert_eq!(l.link.class_len(), BASE.len() - 5 * 2 - utf8_bytes);
-    assert_eq!(unpooled_class(&l).unwrap(), BASE);
+    // The body is the method: its three sizes and two instructions.
+    assert_eq!(l.body, &[0, 1, 0, 2, 0, 2, 0x04, 0xAC]);
+    assert_eq!(l.link.body_len(), l.body.len());
     assert_eq!(l.name(), Some(&b"Base"[..]));
     assert_eq!(l.link.name_hash(), name_hash(b"Base"));
     // The superclass is stored as written, Object included; the runtime
     // recognises Object by its hash.
     assert_eq!(l.super_name(), Some(&b"java/lang/Object"[..]));
     assert_eq!(l.link.super_hash(), name_hash(b"java/lang/Object"));
-    assert_eq!(l.link.cp_count(), 8);
+    // No instruction names a constant, so entry 0 is the whole pool.
+    assert_eq!(l.link.cp_count(), 1);
+    assert_eq!(l.link.cp_tag(0), Some(0));
+    assert_eq!(l.link.cp_tag(1), None);
     assert_eq!(l.link.fields_len(), 0);
     assert_eq!(l.link.statics_len(), 0);
     assert_eq!(l.link.ifaces_len(), 0);
     assert_eq!(l.link.methods_len(), 1);
     assert_eq!(l.link.mrefs_len(), 0);
+    assert_eq!(l.link.frefs_len(), 0);
+    assert_eq!(l.link.strs_len(), 0);
     assert_eq!(l.link.bsm_off(), 0);
     assert_eq!(l.link.access_flags(), 1);
     let m = &l.link.methods()[0];
@@ -108,64 +113,61 @@ fn base_links_and_validates() {
     assert_eq!(l.method_descriptor(m), Some(&b"()I"[..]));
     assert_eq!(m.sig_hash(), sig_hash(b"speak", b"()I"));
     assert_eq!(m.access_flags, 1);
-    assert_eq!(m.lnt_offset, 0);
     assert!(m.has_code());
     assert_eq!(l.method_max_stack(m), 1);
     assert_eq!(l.method_max_locals(m), 2);
     assert_eq!(l.method_code_len(m), 2);
     assert_eq!(l.method_code(m), &[0x04, 0xAC]);
+    assert!(l.exception_table(m).is_empty());
+    assert!(l.line_table(m).is_empty());
     assert_eq!(l.link.method_index(m), Some(0));
-    // Every constant-pool word is the entry's data offset, one past its
-    // tag — a Utf8's is its ref into the pool.
-    for i in 1..l.link.cp_count() {
-        let off = l.link.cp_offset(i).unwrap();
-        if l.link.cp_tag(i) == Some(1) {
-            assert!(l.link.utf8_ref(off).is_some());
-        } else {
-            assert_eq!(l.class[off - 1], l.link.cp_tag(i).unwrap());
-        }
-    }
-    assert_eq!(l.utf8(2), Some(&b"Base"[..]));
-    assert_eq!(l.cp_class_name(3), Some(&b"java/lang/Object"[..]));
-    assert_eq!(l.utf8(1), None);
-    assert_eq!(l.link.cp_tag(8), None);
+}
+
+/// A class survives the round trip as what the linker keeps of it: the class
+/// file it is written back as links to the same bytes, and is itself what
+/// comes back a second time.
+fn relinks(section: &ClassSection<'_>) {
+    let files: Vec<Vec<u8>> = section.classes().map(|c| unlinked(&c).unwrap()).collect();
+    let refs: Vec<&[u8]> = files.iter().map(|f| &f[..]).collect();
+    assert_eq!(build_section(&refs).unwrap(), section.as_bytes());
 }
 
 #[test]
 fn a_methodref_gets_a_descriptor() {
     let s = one(CALLER);
     let l = s.class(0);
-    l.link.validate(l.class).unwrap();
+    l.validate().unwrap();
+    relinks(&s.section());
     assert_eq!(l.link.mrefs_len(), 1);
-    assert_eq!(l.link.cp_tag(8), Some(10));
-    let d = l.link.methodref_desc(8).expect("descriptor");
+    // The class file's entry 8 is the only one its bytecode names: entry 1
+    // here, and the instruction says so.
+    assert_eq!(l.link.cp_count(), 2);
+    assert_eq!(l.link.cp_tag(1), Some(10));
+    let d = l.link.methodref_desc(1).expect("descriptor");
     assert_eq!(d.argc(), 0);
     assert!(!d.is_interface());
-    let off = d.cp_off as usize;
-    assert_eq!(l.class[off - 1], 10);
-    assert_eq!(&l.class[off..off + 4], &[0, 9, 0, 10]);
-    assert_eq!(l.link.cp_offset(8), Some(off));
     assert_eq!(
-        l.cp_member_ref(8),
+        l.cp_methodref(1),
         Some((&b"Base"[..], &b"speak"[..], &b"()I"[..]))
     );
-    assert_eq!(l.cp_name_and_type(10), Some((&b"speak"[..], &b"()I"[..])));
-    assert!(l.link.methodref_desc(9).is_none());
+    assert_eq!(l.cp_fieldref(1), None);
+    assert_eq!(l.cp_class_name(1), None);
+    assert!(l.link.methodref_desc(2).is_none());
     assert!(l.link.methodref_desc(0).is_none());
     // The static method: one parameter, `max_locals` 1.
     let m = &l.link.methods()[0];
     assert_eq!(m.access_flags, 0x0008);
     assert_eq!(l.method_max_stack(m), 2);
     assert_eq!(l.method_max_locals(m), 1);
-    assert_eq!(l.method_code(m), &[0x2A, 0xB6, 0x00, 0x08, 0xAC]);
+    assert_eq!(l.method_code(m), &[0x2A, 0xB6, 0x00, 0x01, 0xAC]);
 }
 
 #[test]
 fn the_javac_fixture_covers_every_region() {
     let s = one(FIXTURE);
     let l = s.class(0);
-    l.link.validate(l.class).unwrap();
-    assert_eq!(unpooled_class(&l).unwrap(), FIXTURE);
+    l.validate().unwrap();
+    relinks(&s.section());
     assert_eq!(l.name(), Some(&b"Fixture"[..]));
     assert_eq!(l.link.fields_len(), 2);
     assert_eq!(l.link.statics_len(), 2);
@@ -211,15 +213,15 @@ fn the_javac_fixture_covers_every_region() {
             assert!(!m.has_code());
             assert_eq!(l.method_code(m), &[]);
             assert_eq!(l.method_max_locals(m), 0);
-            assert_eq!(m.lnt_offset, 0);
+            assert!(l.line_table(m).is_empty());
         } else {
-            assert!(m.code_offset >= 8);
-            assert_ne!(m.lnt_offset, 0, "{}", core::str::from_utf8(n).unwrap());
+            assert!(m.code_offset >= 6);
             assert!(l.method_max_stack(m) > 0);
             assert_eq!(l.method_code(m).len(), l.method_code_len(m));
-            // The LineNumberTable body starts with its entry count, ≥ 1.
-            let count = classfile::be16(l.class, m.lnt_offset as usize).unwrap();
-            assert!(count >= 1);
+            // At least one line, and the first is where the code starts.
+            let lines = l.line_table(m);
+            assert!(!lines.is_empty(), "{}", core::str::from_utf8(n).unwrap());
+            assert_eq!(&lines[0][..2], &[0, 0]);
         }
     }
     assert!(saw_native);
@@ -230,10 +232,9 @@ fn the_javac_fixture_covers_every_region() {
     for i in 0..l.link.cp_count() {
         if let Some(d) = l.link.methodref_desc(i) {
             mrefs += 1;
-            let (_, _, desc) = l.cp_member_ref(i).unwrap();
+            let (_, _, desc) = l.cp_methodref(i).unwrap();
             assert_eq!(Some(d.argc()), count_args(desc));
             assert_eq!(d.is_interface(), l.link.cp_tag(i) == Some(11));
-            assert_eq!(l.class[d.cp_off as usize - 1], l.link.cp_tag(i).unwrap());
         }
     }
     assert_eq!(mrefs, l.link.mrefs_len());
@@ -245,12 +246,12 @@ fn the_javac_fixture_covers_every_region() {
         .expect("a Long constant");
     assert_eq!(l.link.cp_tag(long_idx + 1), Some(0));
     assert_eq!(l.link.cp_word(long_idx + 1), Some(0));
-    assert_eq!(l.link.cp_offset(long_idx + 1), Some(0));
-    // A Fieldref resolves through the shared member-ref layout.
+    assert!(l.cp_long(long_idx).is_some());
+    // A Fieldref names its three parts.
     let fref = (0..l.link.cp_count())
         .find(|&i| l.link.cp_tag(i) == Some(9))
         .unwrap();
-    let (c, n, d) = l.cp_member_ref(fref).unwrap();
+    let (c, n, d) = l.cp_fieldref(fref).unwrap();
     assert_eq!(c, b"Fixture");
     assert!(n == b"ratio" || n == b"value" || n == b"counter");
     assert!(d == b"D" || d == b"I");
@@ -260,50 +261,175 @@ fn the_javac_fixture_covers_every_region() {
 fn every_word_is_load_bearing() {
     let s = one(FIXTURE);
     let fixture = s.class(0);
-    let (class, pool) = (fixture.class, fixture.link.pool());
+    let (body, pool) = (fixture.body, fixture.link.pool());
     let w = fixture.link.words().to_vec();
-    // A String descriptor's literal id, the header's `super_idx` and its
-    // pool words are the section's words, checked by
-    // `ClassSection::validate` and `ClassSection::class`
-    // (`a_section_checks_its_literals`, `a_section_links_superclasses`,
-    // `a_section_checks_its_pool`). A Utf8 entry's ref is the class's
-    // content, as its bytes were: it must name an entry, and what it names
-    // is what derives the hashes.
+    // What a class says about itself can say something else and still be a
+    // class: its flags, and which name a String, a Class or the source file
+    // is. A String descriptor's literal id, `super_idx` and the pool words
+    // are the section's, checked by `ClassSection::validate` and
+    // `ClassSection::class` (`a_section_checks_its_literals`,
+    // `a_section_links_superclasses`, `a_section_checks_its_pool`).
     let link = Link::new(&w, pool).unwrap();
     assert!(link.strs_len() > 0, "the fixture has string constants");
-    let mut external: Vec<usize> = (0..link.strs_len())
-        .map(|k| link.strs_off() + 2 * k + 1)
+    let mut external: Vec<usize> = (0..2 * link.strs_len())
+        .map(|k| link.strs_off() + k)
         .collect();
     external.extend([
+        layout::hdr::ACCESS_FLAGS,
+        layout::hdr::SOURCE_FILE_REF,
         layout::SUPER_IDX_WORD,
         layout::POOL_REL_WORD,
         layout::POOL_REL_WORD + 1,
         layout::POOL_WORDS_WORD,
     ]);
-    external.extend(
-        (0..link.cp_count())
-            .filter(|&i| link.cp_tag(i) == Some(1))
-            .map(|i| HEADER_WORDS + i),
-    );
+    external.extend((0..link.methods_len()).map(|i| link.methods_off() + 6 * i + 3));
     assert_eq!(link.super_idx(), None);
     for i in 0..w.len() {
         if external.contains(&i) {
             continue;
         }
         let mut c = w.clone();
-        c[i] ^= 0x0101;
+        c[i] ^= 0x4141;
         let detected = match Link::new(&c, pool) {
             Err(_) => true,
-            Ok(l) => l.validate(class).is_err(),
+            Ok(link) => Linked { body, link }.validate().is_err(),
         };
         assert!(detected, "word {i} corrupted undetected");
     }
-    // Another class's bytes are not this table's.
+    // Another class's body is not this table's.
     let base = one(BASE);
     assert_eq!(
-        link.validate(base.class(0).class),
+        Linked {
+            body: base.class(0).body,
+            link
+        }
+        .validate(),
         Err(LinkError::WordMismatch { word: 2 })
     );
+}
+
+/// `static int m()` over `code` in a class with a `long` constant and a
+/// `String`, with the exception table `exc`.
+fn class_with(code: &[u8], exc: &[[u16; 4]]) -> Vec<u8> {
+    let mut c = crate::build::simple_class(b"K", b"java/lang/Object", Some(code));
+    // Three entries after `simple_class`'s seven: #8 Long, #10 String "m".
+    let at = c.windows(4).position(|w| w == b"Code").unwrap() + 4;
+    let mut out = c[..at].to_vec();
+    out.extend_from_slice(&[5, 0, 0, 0, 1, 0, 0, 0, 2, 8, 0, 5]);
+    out.extend_from_slice(&c.split_off(at));
+    out[9] = 11;
+    // The Code attribute ends 4 bytes before the class's attribute count.
+    let end = out.len() - 6;
+    let mut tail = (exc.len() as u16).to_be_bytes().to_vec();
+    for w in exc.iter().flatten() {
+        tail.extend_from_slice(&w.to_be_bytes());
+    }
+    out.splice(end..end + 2, tail);
+    let len_at = end - code.len() - 12;
+    let len = (12 + code.len() + 8 * exc.len()) as u32;
+    out[len_at..len_at + 4].copy_from_slice(&len.to_be_bytes());
+    out
+}
+
+#[test]
+fn constants_are_renumbered_with_what_names_them() {
+    // ldc2_w #8; pop2; ldc #10; pop; new #3; pop; iconst_0; ireturn, and
+    // `Object` caught too.
+    let code = [
+        0x14, 0, 8, 0x58, 0x12, 10, 0x57, 0xBB, 0, 3, 0x57, 0x03, 0xAC,
+    ];
+    let s = one(&class_with(&code, &[[0, 11, 11, 3], [0, 11, 11, 0]]));
+    let l = s.class(0);
+    l.validate().unwrap();
+    relinks(&s.section());
+    // #3 Class, #8 Long and its second slot, #10 String, in that order.
+    let tags: Vec<u8> = (0..l.link.cp_count())
+        .map(|i| l.link.cp_tag(i).unwrap())
+        .collect();
+    assert_eq!(tags, [0, 7, 5, 0, 8]);
+    assert_eq!(l.cp_class_name(1), Some(&b"java/lang/Object"[..]));
+    assert_eq!(l.cp_long(2), Some(1 << 32 | 2));
+    assert_eq!(l.cp_string_utf8(4), Some(&b"m"[..]));
+    let m = &l.link.methods()[0];
+    assert_eq!(
+        l.method_code(m),
+        &[0x14, 0, 2, 0x58, 0x12, 4, 0x57, 0xBB, 0, 1, 0x57, 0x03, 0xAC]
+    );
+    assert_eq!(m.access_flags, 0x0008 | M_EXC);
+    assert_eq!(
+        l.exception_table(m),
+        &[[0, 0, 0, 11, 0, 11, 0, 1], [0, 0, 0, 11, 0, 11, 0, 0]]
+    );
+}
+
+#[test]
+fn bytecode_must_name_a_constant_it_can_use() {
+    use crate::build::simple_class;
+    let link = |code: &[u8]| link_class(&simple_class(b"K", b"java/lang/Object", Some(code)));
+    // `new #1` is this class; #2 is a Utf8, #0 and #99 are no entries.
+    link(&[0xBB, 0, 1, 0x57, 0x03, 0xAC]).unwrap();
+    for (code, pc) in [
+        (&[0xBBu8, 0, 2, 0x57, 0x03, 0xAC][..], 0u16),
+        (&[0xBB, 0, 0, 0x57, 0x03, 0xAC], 0),
+        (&[0x00, 0xBB, 0, 99, 0x57, 0x03, 0xAC], 1),
+        // A field access, an invoke, an ldc2_w and an indy of a Class.
+        (&[0xB2, 0, 1, 0xAC], 0),
+        (&[0xB8, 0, 1, 0xAC], 0),
+        (&[0x14, 0, 1, 0xAF], 0),
+        (&[0xBA, 0, 1, 0, 0, 0xAC], 0),
+    ] {
+        assert_eq!(link(code), Err(LinkError::BadConstant { pc }), "{code:x?}");
+    }
+    // The same operand in a section that was tampered with.
+    let mut sec = link(&[0xBB, 0, 1, 0x57, 0x03, 0xAC]).unwrap();
+    let at = sec.windows(3).position(|w| w == [0xBB, 0, 1]).unwrap();
+    sec[at + 2] = 0;
+    let buf = aligned(&sec);
+    let s = ClassSection::parse(as_bytes(&buf, sec.len())).unwrap();
+    assert_eq!(s.validate(), Err(LinkError::BadConstant { pc: 0 }));
+}
+
+#[test]
+fn an_exception_table_must_lie_in_its_code() {
+    let code = [0x03, 0xAC];
+    link_class(&class_with(&code, &[[0, 2, 0, 3]])).unwrap();
+    for e in [
+        [0, 3, 0, 0], // past the code
+        [1, 0, 0, 0], // backwards
+        [0, 2, 2, 0], // a handler after the last instruction
+        [0, 2, 0, 2], // catches a Utf8
+        [0, 2, 0, 99],
+    ] {
+        assert_eq!(
+            link_class(&class_with(&code, &[e])),
+            Err(LinkError::BadExceptionTable { method: 0 }),
+            "{e:?}"
+        );
+    }
+}
+
+#[test]
+fn accessors_answer_for_a_table_nobody_validated() {
+    // A code offset below the preamble once underflowed (the `papk` fuzz
+    // target); side-table flags on a method whose tables overrun the body
+    // must read as empty.
+    let s = one(FIXTURE);
+    let fixture = s.class(0);
+    let w = fixture.link.words().to_vec();
+    let at = fixture.link.methods_off();
+    for code_offset in [1u16, 3, 5, 6, 0x7FFF, 0xFFFF] {
+        let mut c = w.clone();
+        c[at + 2] = code_offset;
+        c[at + 3] |= M_EXC | M_LNT;
+        let l = Linked {
+            body: fixture.body,
+            link: Link::new(&c, fixture.link.pool()).unwrap(),
+        };
+        let m = &l.link.methods()[0];
+        let _ = (l.method_max_stack(m), l.method_max_locals(m));
+        let _ = (l.method_code(m), l.exception_table(m), l.line_table(m));
+        assert!(l.validate().is_err(), "code at {code_offset}");
+    }
 }
 
 #[test]
@@ -322,12 +448,15 @@ fn a_table_accepted_by_new_never_panics_in_an_accessor() {
                     + l.static_fields().len()
                     + l.interfaces().len()
                     + l.methods().len()
-                    + l.methodrefs().len();
+                    + l.methodrefs().len()
+                    + l.fieldrefs().len()
+                    + l.strings().len();
                 for i in 0..l.cp_count() {
-                    let _ = l.cp_offset(i);
+                    let _ = (l.cp_tag(i), l.cp_word(i), l.methodref_desc(i));
+                    let _ = (l.fieldref_desc(i), l.string_desc(i));
                 }
                 let linked = Linked {
-                    class: fixture.class,
+                    body: fixture.body,
                     link: l,
                 };
                 let _ = (linked.name(), linked.super_name());
@@ -358,7 +487,7 @@ fn rejects_malformed_classes() {
         .position(|w| w == [0x0A, 0x00, 0x09, 0x00, 0x0A])
         .unwrap();
     c[at + 2] = 2; // #2 is a Utf8
-    assert_eq!(link_class(&c), Err(LinkError::BadMethodref { cp: 8 }));
+    assert_eq!(link_class(&c), Err(LinkError::BadMemberRef { cp: 8 }));
     // A name that is not UTF-8.
     let mut c = BASE.to_vec();
     c[16] = 0xFF; // first byte of "Base"
@@ -390,13 +519,12 @@ fn a_section_pools_its_string_constants() {
             continue;
         };
         let bytes = fixture.cp_string_utf8(i).unwrap();
-        assert_eq!(fixture.string_bytes(d), Some(bytes));
+        assert_eq!(fixture.link.utf8_ref(d.utf8_ref as usize), Some(bytes));
         assert_eq!(lits.bytes(d.lit as usize), Some(bytes));
         let row = lits.row(d.lit as usize).unwrap();
         assert_eq!(row.hash, string_hash(bytes));
         assert_eq!(row.flags, LIT_UTF8);
         assert_eq!(row.len as usize, bytes.len());
-        assert_eq!(fixture.link.cp_offset(i), Some(d.cp_off as usize));
     }
     // No two rows hold the same bytes.
     for a in 0..lits.len() {
@@ -410,7 +538,7 @@ fn a_section_pools_its_string_constants() {
 
 #[test]
 fn a_section_pools_its_utf8_constants_once() {
-    // Base and Caller both spell java/lang/Object, Code, ()I and speak;
+    // Base and Caller both spell java/lang/Object, ()I and speak;
     // the pool holds each once, and both classes name the same bytes.
     let s = Sec::of(&[BASE, CALLER, FIXTURE]);
     let sec = s.section();
@@ -435,10 +563,12 @@ fn a_section_pools_its_utf8_constants_once() {
     );
     // Entry 0 is the empty string.
     assert_eq!(&pool[..4], &[0, 0, 0, 0]);
-    // Every class comes back as the class file it was.
-    assert_eq!(unpooled_class(&base).unwrap(), BASE);
-    assert_eq!(unpooled_class(&caller).unwrap(), CALLER);
-    assert_eq!(unpooled_class(&s.class(2)).unwrap(), FIXTURE);
+    // No class file's framing is in it, and every class comes back as a
+    // class file that links to the same section.
+    for framing in [&b"Code"[..], b"LineNumberTable", b"SourceFile"] {
+        assert_eq!(count(framing), 0);
+    }
+    relinks(&sec);
     // Classes that share names cost less pooled than as class files.
     let many: Vec<Vec<u8>> = (0..16u8)
         .map(|i| crate::build::minimal_class(&[b'c', b'/', b'A' + i]))
@@ -447,7 +577,7 @@ fn a_section_pools_its_utf8_constants_once() {
     let s = Sec::of(&refs);
     let plain: usize = many.iter().map(|c| c.len()).sum();
     let pooled: usize =
-        (0..16).map(|i| s.class(i).class.len()).sum::<usize>() + s.section().pool().len();
+        (0..16).map(|i| s.class(i).body.len()).sum::<usize>() + s.section().pool().len();
     // Fifteen of the sixteen `java/lang/Object`s are gone, less padding.
     assert!(pooled + 15 * 12 < plain, "{pooled} vs {plain}");
 }
@@ -487,12 +617,8 @@ fn a_section_checks_its_pool() {
         assert_eq!(parsed.validate(), Err(LinkError::BadPool));
     }
     // A ref past the pool is refused.
-    let base = s.class(0);
-    let utf8 = (0..base.link.cp_count())
-        .find(|&i| base.link.cp_tag(i) == Some(1))
-        .unwrap();
     let mut c = sec.clone();
-    let at = base_off + 2 * (HEADER_WORDS + utf8);
+    let at = base_off + 2 * s.class(0).link.methods_off();
     c[at..at + 2].copy_from_slice(&0xFFFFu16.to_le_bytes());
     assert!(check(&c).is_err());
 }
@@ -615,7 +741,7 @@ fn from_raw_and_from_bytes_see_the_same_words() {
     assert_eq!(raw.pool().as_ptr(), s.section().pool().as_ptr());
     assert_eq!(
         Linked {
-            class: caller.class,
+            body: caller.body,
             link: raw
         }
         .name(),
@@ -653,8 +779,8 @@ fn a_section_round_trips_and_validates() {
     }
     for l in s.classes() {
         assert_eq!(l.link.as_ptr() as usize % 4, 0);
-        assert_eq!(l.class.as_ptr() as usize % 4, 0);
-        l.link.validate(l.class).unwrap();
+        assert_eq!(l.body.as_ptr() as usize % 4, 0);
+        l.validate().unwrap();
     }
     assert_eq!(s.classes().count(), 3);
 }
@@ -675,13 +801,13 @@ fn a_section_rejects_duplicates_truncation_and_misalignment() {
     // A corrupted class word inside a section is caught by validate.
     let s = ClassSection::parse(as_bytes(&buf, sec.len())).unwrap();
     let l = s.class(0).unwrap();
-    let word_off = l.link.as_ptr() as usize - s.as_bytes().as_ptr() as usize + 2 * 12;
-    assert_eq!(unpooled_class(&l).unwrap(), BASE);
+    let word_off =
+        l.link.as_ptr() as usize - s.as_bytes().as_ptr() as usize + 2 * layout::hdr::NAME_HASH;
     let mut bad = sec.clone();
     bad[word_off] ^= 1;
     let buf = aligned(&bad);
     let s = ClassSection::parse(as_bytes(&buf, bad.len())).unwrap();
-    assert_eq!(s.validate(), Err(LinkError::WordMismatch { word: 12 }));
+    assert_eq!(s.validate(), Err(LinkError::WordMismatch { word: 18 }));
     // An empty section is fine.
     let sec = build_section(&[]).unwrap();
     let buf = aligned(&sec);
@@ -708,8 +834,8 @@ fn a_minimal_class_links_and_names_itself() {
     let bytes = minimal_class(b"pkg/Tiny");
     let s = one(&bytes);
     let l = s.class(0);
-    l.link.validate(l.class).unwrap();
-    assert_eq!(unpooled_class(&l).unwrap(), bytes);
+    l.validate().unwrap();
+    relinks(&s.section());
     assert_eq!(l.name(), Some(&b"pkg/Tiny"[..]));
     assert_eq!(l.super_name(), Some(&b"java/lang/Object"[..]));
     assert_eq!(l.link.methods_len(), 0);
@@ -762,7 +888,7 @@ fn the_fixture_source_is_kept_for_regeneration() {
 
 #[test]
 fn error_display_names_the_index() {
-    let s = alloc::format!("{}", LinkError::BadMethodref { cp: 8 });
+    let s = alloc::format!("{}", LinkError::BadMemberRef { cp: 8 });
     assert!(s.contains("Methodref") && s.contains("#8"));
     assert!(!LinkError::Truncated.as_str().is_empty());
 }

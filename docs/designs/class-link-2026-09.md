@@ -1,6 +1,9 @@
 # Pack-time class linking and faster method dispatch (2026-09)
 
-Status: **complete in the working tree, uncommitted** (2026-09-28/29).
+Status: **landed** (2026-09-28/29, f5d93245), with three later rounds on the
+same format: 2026-09-30 (literals, slots), 2026-10-13 (one name pool a
+section) and **2026-12-28 (no class files, PAPK v4: "Fourth round")**, which
+is the current layout.
 Steps 0–5 and 6a landed: negative caching, `crates/class-link`, PAPK v2
 with the framework as a class section, `Parsed` gone, hash-based resolution
 over a sorted class index, the descriptor-first invoke, the native claim
@@ -53,65 +56,22 @@ measured in the real-world configuration, `--release --shrink --shrink-app`.
 
 ## The link table (`crates/class-link`)
 
-One table per class, little-endian `u16` words, 4-byte aligned, stored right
-after its class bytes. Every byte offset is into the class bytes, every word
-offset into the table itself, every `Utf8` ref into the section's pool (layout
-version 3, [below](#third-round-2026-10-13-one-utf8-pool-per-section)). The
-layout, from `class_link::layout`:
+> **Amended 2026-12-28.** The layout is version 4 now and is documented where it is
+> implemented, in `crates/class-link/src/layout.rs`; what follows this note was written for
+> versions 1 to 3, when a table stood beside its class file. "Fourth round" below has the
+> differences.
 
-```text
-header, 26 words:
- w0  LINK_MAGIC (0x4B03: 'K', layout version 3)
- w1  total_words       the whole table, header included (even)
- w2  class_len         == the class bytes' length
- w3  cp_count          constant_pool_count
- w4  fields_len        instance fields   w5 statics_len   w6 ifaces_len
- w7  methods_len       w8 mrefs_len     (Methodref + InterfaceMethodref)
- w9  methods_off       word offset of the method records
- w10 mrefs_off         word offset of the Methodref descriptors
- w11 bsm_off           byte offset of the BootstrapMethods body, 0 = none
- w12 access_flags
- w13 name_ref          Utf8 ref of this class's name
- w14 super_ref         the same for the superclass name; 0 = no superclass
- w15 source_file_idx   CP index of the SourceFile Utf8, 0 = none
- w16-17 name_hash      u32, low word first
- w18-19 super_hash     u32, 0 when super_off == 0
- w20 strs_len          String entries
- w21 own_slots         slots this class's own instance fields take
- w22 super_idx         the superclass's position in the section, 0xFFFF = not in it
- w23-24 pool_rel       u32, bytes from this table's first byte to the section pool's
- w25 pool_words        the pool's length in 4-byte units
-regions, in this order:
- cp_words[cp_count]        entry i's data offset (after its tag byte); for a
-                           Utf8, its ref; for a Methodref or a String, the WORD
-                           offset of its descriptor
- tags[(cp_count+1)/2]      the tags, two a word, entry i at byte i
- fields[fields_len]        FieldInfo    { name_index, descriptor_index,
-                                          slot (12 bits) | kind (4 bits) }      3 words
- statics[statics_len]      FieldInfo                                            3 words
- ifaces[ifaces_len]        IfaceInfo    { utf8_ref, hash }                      3 words
- methods[methods_len]      MethodInfo   { info_off, code_off, access_flags,
-                                          lnt_off, sig_hash }                   6 words
- mrefs[mrefs_len]          MethodrefDesc{ cp_off, argc, flags }                 2 words
- strs[strs_len]            StringDesc   { cp_off, literal id }                  2 words
- [pad word]                to an even total
-```
+One table per class, little-endian `u16` words, 4-byte aligned, stored right after its class
+bytes: a header, one word per constant-pool entry, the packed tags, then fixed-width records for
+fields, statics, interfaces, methods and `Methodref`s. Layout version 2 (2026-09-30, "Second
+round") added the fields' slot and kind, `super_idx` and the String descriptors; version 3
+(2026-10-13, "Third round") turned the name offsets into `Utf8` refs and added the pool words.
+Three kinds of word name something in the *section* rather than in the class (a `StringDesc`'s
+literal id, `super_idx` and the pool's place), so a class alone does not determine them: the
+section builder fills them in, and `ClassSection` checks each against the section.
 
-Layout version 2 (2026-09-30, "Second round" below) added header words
-20–23, the third `FieldInfo` word and the `strs` region; version 3
-(2026-10-13, "Third round") turned the name offsets into `Utf8` refs and
-added the pool words. Three kinds of word name something in the *section*
-rather than in the class — a `StringDesc`'s literal id, `super_idx` and the
-pool's place — so a class alone does not determine them: the section
-builder fills them in, `Link::validate` skips them, and `ClassSection`
-checks each against the section.
-
-What is *not* stored is read from the class bytes at a fixed distance from
-something that is: a method's `max_stack`, `max_locals` and `code_length` sit
-8, 6 and 4 bytes before its `code_off`; its name and descriptor indices 2 and
-4 bytes after its `info_off`. The superclass is stored as written —
-`java/lang/Object` included — and the runtime recognises Object by its hash,
-so the builder needs no knowledge of the shrunk spelling.
+The superclass is stored as written (`java/lang/Object` included) and the runtime recognises
+Object by its hash, so the builder needs no knowledge of the shrunk spelling.
 
 Hashes are 32-bit FNV-1a (`class_link::name_hash`, the same function
 `pico_jvm::class_file::name_hash` always computed), over the names as the
@@ -631,3 +591,54 @@ Not done here: an app section sharing the framework's pool (apps are
 already tied to one framework build by `framework-map-version`); the
 unused second framework blob `platforms/rp/build.rs` builds; the unshrunk
 framework path skipping papk-pack's modified-UTF-8 normalisation.
+
+## Fourth round (2026-12-28): no class files
+
+Layout 3 still kept a class file beside every table, minus its `Utf8` bytes, and the table
+pointed into it. `quality-roadmap.md` had measured what that cost as the framing alone: 26 B a
+method and the tag bytes and payloads of the constant pool, 105–115 KB on `testbench_rp2350`. It
+was done now because 1.0 freezes the package format: afterwards it breaks installed apps or needs
+a second reader.
+
+**Format (link layout 4, PAPK v4).** A class is its table and a **body**: per method
+`max_stack`, `max_locals`, `code_len`, the bytecode and, when flagged, its exception and line
+tables; then the values of the numeric and dynamic constants; then the bootstrap entries.
+`crates/class-link/src/layout.rs` has the words. What made it smaller than the estimate:
+
+- **Every name is a ref.** Fields, methods and member references name their class, name and
+  descriptor by pool ref, so no `Utf8` or `NameAndType` entry is left, nor the `Class` entries only
+  a member reference used. A resolve miss reads three refs where it followed five entries.
+- **The constant pool is what the code names.** The linker keeps the entries an instruction, an
+  exception table or a bootstrap entry names, renumbers them in class-file order and rewrites the
+  operands. An index only falls, so an `ldc`'s byte still holds it and no instruction changes
+  length.
+- **Attributes that are not read are not there**: field flags, `ConstantValue`, `Exceptions`, the
+  attribute names themselves.
+
+**Validation reads the class, not its source.** Until now the validator derived the table again
+from the class file beside it. There is none, so `Linked::validate` holds the parts to each other:
+every ref names a UTF-8 pool entry; every hash, slot, kind and argument count is what the name or
+descriptor beside it derives to; descriptors belong to one entry each, in order; every range lies
+in the body. Two checks are new: an instruction's constant-pool operand must name an entry of a
+kind it can use, and an exception table must stay inside its method. Both were run-time
+`InvalidBytecode` before, and are pack-time and install-time refusals now.
+
+**The way back.** `build::unlinked` writes a class file that links to the same bytes: that is what
+`papk-pack --repack` relinks, what the corpus test pins over the whole framework, and what the
+`link_class` fuzz target asserts for anything that links. It is not the file the class came from.
+
+### Results
+
+The framework section, release, no shrink, no line numbers, same tree before and after:
+
+| board | layout 3 | layout 4 | change |
+|---|---|---|---|
+| testbench_rp2350 (327 classes) | 552,692 B | 364,284 B | −188,408 B (−34.1 %) |
+| testbench_rp2040 (214 classes) | 296,528 B | 196,240 B | −100,288 B (−33.8 %) |
+
+With line numbers, unshrunk, the host's section went 631,108 → 419,668 B (−33.5 %). Of that:
+bytecode 87,307 B, exception and line tables 46,580, preambles and constants 24,628, tables
+122,882 (376 B a class), the name pool 125,856; the rest is the index, the literals and padding.
+Firmware, size lane (release helloworld) against the ratchet of c506380c, the SDK changes of the
+same round included: testbench_rp2350 1,601,472 → 1,408,856 B, testbench_rp2040 1,113,748 →
+1,018,560 B; static RAM unchanged. PAPKs shrink alike: the golden `minimal.papk` 604 → 420 B.

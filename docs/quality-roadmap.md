@@ -345,27 +345,20 @@ and a registered class costs 16 B of RAM whether or not an app touches it, so th
 on 2026-10-20 with a census showing the class table unchanged when `claudeusage` reaches
 `LocalDateTime` and `Instant` again. What is left is flash.
 
-**What is left (flash).** The pooled class bytes still carry the class-file framing the link
-table has made redundant: 8 B of `method_info` header plus 18 B of `Code` preamble per method
-(the table already locates the code and reads `max_stack` / `max_locals` and the name and
-descriptor refs out of that framing), and the fixed constant-pool entries — the tag byte of
-every entry (the table packs the tags already) and the 2–4 B payload of each `Class`,
-`NameAndType`, `Methodref`, `Fieldref`, `InterfaceMethodref` and `String` entry. Measured on the
-embedded framework section at `1f571977` (2026-10-20, `framework_class_file_framing` in
-`crates/picodroid-core/src/class_metadata_tests.rs`): on the host test corpus (314 classes, line numbers on) the section is 587,480 B unshrunk and method framing is 72,780 B (3,234 methods, 2,606 with code) plus 59,270 B of constant-pool framing (23,376 tag bytes; `Class`/`String` 4,474; the three `*ref` kinds 16,296; `NameAndType` 15,124), 132,050 B or 22.5 % of the section; shrunk, 132,123 B of 518,236 B (25.5 %), since the shrinker shortens names, not framing. The release `testbench_rp2350` section (460,796 B) carries the same share, roughly 105–115 KB, and the RP2040's about half that. Moving them into the
-table (name/descriptor refs, `max_stack`, `max_locals` and code length into `MethodInfo`, the
-Methodref triples into `MethodrefDesc`) is a layout 4 / PAPK v4 change: `class-link`'s
-`layout.rs`, `build.rs`, `validate.rs` and `build::unpooled_class` (`papk-pack --repack`), the
-JVM's `class_file/accessors.rs` (`method_name`, `method_max_stack`, `method_max_locals`),
-`papk-format`'s version, `pd-install`'s deep check, the shrinker's reader in `build_support`,
-`check-shrunk-image.sh`, the class fuzz targets and the byte-for-byte relink corpus test.
-About 30–50 h.
+**Flash half landed 2026-12-28** — link layout 4, PAPK v4: a section holds no class files. A class
+is its table and a body of bytecode, side tables and numeric constants; the constant pool is only
+the entries the code names, every name a direct ref into the section's pool. On the release
+framework section (no line numbers) `testbench_rp2350` went 552,692 → 364,284 B and
+`testbench_rp2040` 296,528 → 196,240 B, both −34 %. The 2026-10-20 estimate was 105–115 KB: it
+counted the tag bytes and payloads of the entries, and not that most entries (every `Utf8`,
+`NameAndType` and the `Class` of each member reference) need not exist. Design and format:
+[designs/class-link-2026-09.md](designs/class-link-2026-09.md), "Fourth round".
 
-**Tradeoff.** A second class-bytes format to keep in step with every reader above, for flash
-alone. Worth it once flash is the constraint on a board (G4 in `gaps.md`); not a fix anything
-waits on. Cheaper first steps if only `java.time` matters: drop its one-line delegations
-(`minusX`, `withNano`, the `Month`-typed `of` overloads) — about 2 KB per class — at the price
-of some Android code no longer compiling.
+What a later round could still take, none of it needed now: the table is 376 B a class on
+average, a third of it `MethodInfo` (12 B a method, 4 of them the signature hash); and, if only
+`java.time` matters, its one-line delegations (`minusX`, `withNano`, the `Month`-typed `of`
+overloads) were about 2 KB a class under layout 3, at the price of some Android code no longer
+compiling.
 
 ### Background pool: two 6 KiB workers instead of four on `pico_enviro_mon_w`
 

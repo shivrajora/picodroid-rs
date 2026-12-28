@@ -945,18 +945,19 @@ fn get_class_on_an_array_receiver() {
     assert_eq!(run(class_compare(10, 8)).unwrap(), Some(Value::Int(0)));
 }
 
-/// M8: bootstrap methods are decoded from the `BootstrapMethods` attribute
-/// in the class bytes; the record keeps only its offset.
+/// M8: bootstrap entries are decoded from the class's body; the table keeps
+/// only their offset. The constants are the linked class's: of the class
+/// file's #19 to #25, in order, all seven are kept.
 #[test]
 fn bootstrap_method_decodes_from_flash() {
     let cf = ClassFile::parse(spelled(CLASS_CALLER_INVOKEDYNAMIC)).unwrap();
     let bsm = cf.bootstrap_method(0).expect("one bootstrap entry");
-    assert_eq!(bsm.method_ref, 22);
+    assert_eq!(bsm.method_ref, 4);
     assert_eq!(bsm.num_args, 3);
     let args: Vec<u16> = (0..3)
         .map(|k| cf.bootstrap_argument(&bsm, k).unwrap())
         .collect();
-    assert_eq!(args, [23, 21, 24]);
+    assert_eq!(args, [5, 3, 6]);
     assert!(cf.bootstrap_argument(&bsm, 3).is_none());
     assert!(cf.bootstrap_method(1).is_none());
 
@@ -1189,7 +1190,7 @@ fn a_builtin_virtual_call_is_cached_as_a_native_target() {
     let hit = heap
         .class_objects
         .resolve
-        .method(SiteKey::cp(0, len).with_recv(RECV_STRING))
+        .method(SiteKey::cp(0, 2).with_recv(RECV_STRING))
         .expect("the site is cached");
     assert_eq!(hit.target, Target::Native { hint: None });
     assert_eq!(
@@ -1222,7 +1223,7 @@ fn invokestatic_on_a_builtin_marks_the_site_initialised() {
     let hit = heap
         .class_objects
         .resolve
-        .method(SiteKey::cp(0, abs))
+        .method(SiteKey::cp(0, 1))
         .expect("the site is cached");
     assert_eq!(hit.target, Target::Native { hint: None });
     assert!(
@@ -1233,7 +1234,7 @@ fn invokestatic_on_a_builtin_marks_the_site_initialised() {
     assert!(
         heap.class_objects
             .resolve
-            .method(SiteKey::cp(0, abs))
+            .method(SiteKey::cp(0, 1))
             .unwrap()
             .init
     );
@@ -1300,7 +1301,7 @@ fn a_native_method_with_a_class_file_is_cached_as_a_native_target() {
     let hit = heap
         .class_objects
         .resolve
-        .method(SiteKey::cp(0, now))
+        .method(SiteKey::cp(0, 1))
         .expect("the site is cached");
     assert_eq!(hit.target, Target::Native { hint: None });
     assert!(
@@ -1344,7 +1345,7 @@ fn one_site_two_receiver_classes_resolves_each() {
     // One site, two entries, keyed by the receiver's class id: Child's
     // points at Child.speak, Base's at Base.speak, and nothing sits under
     // the receiver-less key.
-    let site = SiteKey::cp(2, 8);
+    let site = SiteKey::cp(2, 1); // the caller's only constant
     let id_of = |heap: &mut crate::SharedJvmHeap, name: &'static str| {
         let obj = heap.objects.alloc(name).unwrap();
         heap.objects.class_id(obj).unwrap()

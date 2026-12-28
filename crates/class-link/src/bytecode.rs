@@ -7,13 +7,53 @@
 //! on device), so the check runs where the link table is derived: once per
 //! class at pack time, again when a PAPK is installed, never at run time.
 //!
+//! [`walk_code`] also hands every constant-pool operand to its caller: the
+//! linker keeps the entries bytecode names, renumbers them and refuses an
+//! operand that names the wrong kind ([`constant_fits`]); the validator
+//! holds an installed section to the same rule.
+//!
 //! What is not checked: that targets land on instruction boundaries (a
-//! bitmap of starts per method is more than an install should allocate),
-//! the operand stack and local-variable discipline, and constant-pool
-//! operand kinds (the pool is walked separately). None of those can read
+//! bitmap of starts per method is more than an install should allocate) and
+//! the operand stack and local-variable discipline. Neither can read
 //! outside `code`.
 
+use crate::classfile::{
+    is_methodref, TAG_CLASS, TAG_DOUBLE, TAG_DYNAMIC, TAG_FIELDREF, TAG_FLOAT, TAG_INTEGER,
+    TAG_INVOKE_DYNAMIC, TAG_LONG, TAG_METHOD_HANDLE, TAG_METHOD_TYPE, TAG_STRING,
+};
 use crate::error::LinkError;
+
+/// `ldc`: the one instruction whose constant-pool operand is a byte.
+pub const OP_LDC: u8 = 0x12;
+
+/// Whether instruction `op` takes a constant-pool index.
+const fn takes_constant(op: u8) -> bool {
+    matches!(op, OP_LDC..=0x14 | 0xb2..=0xbb | 0xbd | 0xc0 | 0xc1 | 0xc5)
+}
+
+/// Whether an entry with `tag` is one instruction `op` can name (JVMS
+/// §6.5). An invoke may name either kind of method reference, as the
+/// interpreter resolves both alike.
+pub const fn constant_fits(op: u8, tag: u8) -> bool {
+    match op {
+        OP_LDC | 0x13 => matches!(
+            tag,
+            TAG_INTEGER
+                | TAG_FLOAT
+                | TAG_CLASS
+                | TAG_STRING
+                | TAG_METHOD_HANDLE
+                | TAG_METHOD_TYPE
+                | TAG_DYNAMIC
+        ),
+        0x14 => matches!(tag, TAG_LONG | TAG_DOUBLE | TAG_DYNAMIC),
+        0xb2..=0xb5 => tag == TAG_FIELDREF,
+        0xb6..=0xb9 => is_methodref(tag),
+        0xba => tag == TAG_INVOKE_DYNAMIC,
+        0xbb | 0xbd | 0xc0 | 0xc1 | 0xc5 => tag == TAG_CLASS,
+        _ => false,
+    }
+}
 
 /// Variable-length instructions, resolved by hand below.
 const SPECIAL: u8 = 0xFF;
@@ -82,6 +122,15 @@ fn check_target(code: &[u8], pc: usize, offset: i64) -> Result<(), LinkError> {
 /// the interpreter relies on). `Err(BadBytecode { pc })` names the first
 /// instruction that fails.
 pub fn check_code(code: &[u8]) -> Result<(), LinkError> {
+    walk_code(code, &mut |_, _, _| Ok(()))
+}
+
+/// [`check_code`], calling `on_constant(pc, opcode, index)` for every
+/// instruction with a constant-pool operand; its error ends the walk.
+pub fn walk_code(
+    code: &[u8],
+    on_constant: &mut dyn FnMut(usize, u8, u16) -> Result<(), LinkError>,
+) -> Result<(), LinkError> {
     let len = code.len();
     // JVMS §4.7.3: 0 < code_length < 65536.
     if len == 0 || len > 65535 {
@@ -113,6 +162,14 @@ pub fn check_code(code: &[u8]) -> Result<(), LinkError> {
                 // multianewarray: at least one dimension.
                 0xc5 if code[pc + 3] == 0 => return Err(bad),
                 _ => {}
+            }
+            if takes_constant(op) {
+                let index = if op == OP_LDC {
+                    code[pc + 1] as u16
+                } else {
+                    be16(code, pc + 1).ok_or(bad)? as u16
+                };
+                on_constant(pc, op, index)?;
             }
             pc = next;
             continue;

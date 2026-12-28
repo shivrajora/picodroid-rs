@@ -426,6 +426,7 @@ mod tests {
     use super::*;
     use crate::Papk;
     use alloc::string::String;
+    use class_link::build::{link_class, unlinked};
 
     /// The golden fixture's class: a real, linkable class file (a fake blob
     /// no longer packs — every class is linked on the way in).
@@ -719,8 +720,8 @@ mod tests {
         let entry = p.classes().unwrap().next().unwrap();
         assert_eq!(entry.name, MAIN_NAME.as_bytes());
         assert_eq!(
-            class_link::build::unpooled_class(&entry.linked()).unwrap(),
-            MAIN
+            link_class(&unlinked(&entry.linked()).unwrap()),
+            link_class(MAIN)
         );
         assert_eq!(entry.link.methods_len(), 2, "<init> and main");
         let section = p.class_section().unwrap();

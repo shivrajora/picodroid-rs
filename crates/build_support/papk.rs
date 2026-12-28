@@ -168,8 +168,8 @@ fn resolve_active_map_version(pkg_version: &str, shrink_maps_dir: &Path) -> Stri
 }
 
 /// Compile the picodroid framework Java sources through Gradle, optionally
-/// apply the active shrink map, and embed each `.class` file as a
-/// `&'static [u8]` into `framework_classes.rs`. Every build embeds a stripped
+/// apply the active shrink map, link the `.class` files and embed them as
+/// one class section in `framework_classes.rs`. Every build embeds a stripped
 /// tree (no `StackMapTable`, annotations, …, which the JVM never reads):
 /// `:sdk:stripClassesLines` keeps `LineNumberTable` / `SourceFile` when the
 /// `line-numbers` cargo feature is on (the sim, debug-profile firmware) and
@@ -438,8 +438,7 @@ fn write_framework_section(
             culprit.map(|n| format!(" ({n})")).unwrap_or_default()
         )
     });
-    // `validate` walks every table against its class bytes; the runtime
-    // then trusts them.
+    // `validate` checks every linked class; the runtime then trusts them.
     {
         let aligned = papk_format::AlignedBuf::new(&section);
         class_link::ClassSection::parse(&aligned)
@@ -454,7 +453,7 @@ fn write_framework_section(
     let content = format!(
         "/// The framework corpus as a class section (crates/class-link/src/section.rs):\n\
          /// every class with its link table, the sorted class index and the set's\n\
-         /// Utf8 pool. The same layout as a PAPK's CLASSES section, read by the\n\
+         /// name pool. The same layout as a PAPK's CLASSES section, read by the\n\
          /// same code.\n\
          pub static FRAMEWORK_CLSS: AlignedBytes<{len}> = AlignedBytes(*include_bytes!({path:?}));\n\
          /// Classes in `FRAMEWORK_CLSS`.\n\

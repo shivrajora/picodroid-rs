@@ -1,6 +1,6 @@
 # Where Picodroid falls short
 
-> **Last reviewed:** 2026-10-20 against `1f571977` · **Change:** first edition, seeded from `docs/README.md` "Open work", `quality-roadmap.md`, the `*follow-ups*.md` files and `docs/scorecard.md`.
+> **Last reviewed:** 2026-12-28 (G1, G4, G6, G11 only) · **Change:** the API-freeze round. First edition 2026-10-20 against `1f571977`, seeded from `docs/README.md` "Open work", `quality-roadmap.md`, the `*follow-ups*.md` files and `docs/scorecard.md`.
 
 Every known shortfall, one entry each, ranked by how much it stands between an Android
 developer and a working app on a board. **This is the work list agents pick from:** take the
@@ -40,7 +40,7 @@ agent cannot finish alone: a decision, a bench action, a key, a push to someone 
 ### G1. Android API parity: the missing and shallow classes
 
 - **Missing:** the scorecard's in-scope `missing` rows: `RecyclerView` (`ListView` recycles rows since 2026-10-20; the API itself is not offered), `ConstraintLayout`, a plain `Dialog`, `ValueAnimator` / `ObjectAnimator` / `Animation`, `TextClock`, `Chronometer`, `TableLayout`, `Window`, `Path` / `Rect` / `RectF` / `Matrix` / `Typeface`, `ClipboardManager`, `Vibrator`, `ConcurrentHashMap`, `ReentrantLock`. And the depth behind the `partial` rows: implicit `Intent` resolution, `Parcelable`-free extras beyond two ints, `Canvas` without `Path` or clipping, `AlertDialog.setView`, `EditText` multi-line, `MotionEvent` with one pointer.
-- **Evidence:** `scorecard.md` (54.5 % on 2026-10-20: 38 live, 152 partial, 19 missing, 20 out of scope); every port in `docs/designs/claudeusage-android-shape-2026-09.md` and the QA rounds found the same classes. The app bar and Back (`Toolbar`, `setActionBar` / `ActionBar`, titles from `<activity android:label>`, `OnBackPressedDispatcher` / `OnBackPressedCallback`) landed 2026-10-26; Settings, picoclock and the launcher use them. The non-Android spellings that kept apps off the Android forms went on 2026-10-26, with the gaps the migration hit (the short manifest form, a Context in the DI graph, `LinkProperties`); the few items left are at the end of `android-idiom-sweep-2026-10.md`.
+- **Evidence:** `scorecard.md` (54.5 % on 2026-10-20: 38 live, 152 partial, 19 missing, 20 out of scope); every port in `docs/designs/claudeusage-android-shape-2026-09.md` and the QA rounds found the same classes. The app bar and Back (`Toolbar`, `setActionBar` / `ActionBar`, titles from `<activity android:label>`, `OnBackPressedDispatcher` / `OnBackPressedCallback`) landed 2026-10-26; Settings, picoclock and the launcher use them. The non-Android spellings that kept apps off the Android forms went on 2026-10-26, with the gaps the migration hit (the short manifest form, a Context in the DI graph, `LinkProperties`); the few items left are at the end of `android-idiom-sweep-2026-10.md`. The signatures were diffed against Android 14 and the JDK on 2026-12-28 and brought in line before a 1.0 froze them; what still differs on purpose: `Bundle.putParcelable` (any object), `StorageStatsManager.queryStatsForPackage(String)`, `PackageInstaller.uninstall(String)`, `CompoundButton` extending `View`.
 - **Impact:** this is the project goal. A developer looks for these by name.
 - **Estimate:** 120–200 h; each class 2–12 h with its flash cost measured on `testbench_rp2040`. **Human:** which out-of-scope rows (Bitmap, Handler) stay out, and the flash budget each new SDK class may spend (G4).
 
@@ -61,7 +61,7 @@ agent cannot finish alone: a decision, a bench action, a key, a push to someone 
 
 ### G4. Flash headroom on the largest images
 
-- **Missing:** the `pico_display2_w` debug image was 2,121,664 of 2,621,440 B on 2026-10-14 with about 190 KB of growth per fortnight; the open levers of `flash-budget-2026-09.md` §8: row 4 (LVGL config), 5 (float formatting; the rewrite cost +3.2 KB and was reverted), 6 (SDK tree-shake and `LV_USE_*`), 7 (`no-pdb`), 9 (a shared string table: done as the Utf8 pool, 2026-10-13) and 9b (the class-file framing the link table has made redundant: measured 2026-10-20 at 22–25 % of the framework section, roughly 105–115 KB on `testbench_rp2350`, a layout 4 / PAPK v4 change of 30–50 h; `quality-roadmap.md` §"A class store of our own"). A region-percentage gate (quality roadmap, Stage 2) so the wall is a CI failure with a margin, not a link error.
+- **Missing:** the `pico_display2_w` debug image was 2,121,664 of 2,621,440 B on 2026-10-14 with about 190 KB of growth per fortnight; the open levers of `flash-budget-2026-09.md` §8: row 4 (LVGL config), 5 (float formatting; the rewrite cost +3.2 KB and was reverted), 6 (SDK tree-shake and `LV_USE_*`), 7 (`no-pdb`), and 9 (a shared string table: done as the Utf8 pool, 2026-10-13). Row 9b, the class files beside the link tables, landed 2026-12-28 (PAPK v4): −188 KB of framework section on `testbench_rp2350`, −100 KB on `testbench_rp2040`. A region-percentage gate (quality roadmap, Stage 2) so the wall is a CI failure with a margin, not a link error.
 - **Evidence:** `scorecard.md` firmware size; `project/release-notes.md`; the 2026-10-11 cut of `app_region_kb` 1280 → 1024.
 - **Impact:** every SDK class in G1 is embedded on every board; without headroom G1 stalls.
 - **Estimate:** 40–80 h. **Human:** which features may leave a board (`pdb`, LVGL widgets) and whether the RP2040 testbench keeps every SDK class.
@@ -75,10 +75,10 @@ agent cannot finish alone: a decision, a bench action, a key, a push to someone 
 
 ### G6. Networking and TLS follow-ups
 
-- **Missing:** NET-1 (BCME -5 iovars), NET-8 (WPA3 built, unverified against a real WPA3 AP), NET-3 (the upstream cyw43 bsscfg PR, prepared), NET-9 (socket I/O chunk size); TLS-4 (flash levers), TLS-5 (a live `askclaude` run), TLS-6 (`pdb prefs set` key provisioning), TLS-7 (the handshake task's stack); mDNS (G7 of the claudeusage roadmap).
+- **Missing:** NET-1 (BCME -5 iovars), NET-8 (WPA3 built, unverified against a real WPA3 AP), NET-3 (the upstream cyw43 bsscfg PR, prepared), NET-9 (socket I/O chunk size); TLS-4 (flash levers), TLS-5 (a live `askclaude` run), TLS-6 (`pdb prefs set` key provisioning), TLS-7 (the handshake task's stack); TLS-11 (report the 2026-12-28 authentication holes to embedded-tls upstream, privately, before the fix is pushed); mDNS (G7 of the claudeusage roadmap).
 - **Evidence:** the two follow-up files; NET-12 (one join in thirty never completed) was fixed 2026-10-10 with 437 clean power cycles.
 - **Impact:** the WiFi boards are the showcase; each item is a failure a user would see.
-- **Estimate:** 30–60 h. **Human:** a WPA3 access point on the bench; pushing the upstream PR.
+- **Estimate:** 30–60 h. **Human:** a WPA3 access point on the bench; pushing the upstream PR; TLS-11.
 
 ### G7. Packages: signing, network install, the store, permissions
 
@@ -108,9 +108,9 @@ agent cannot finish alone: a decision, a bench action, a key, a push to someone 
 
 ### G11. The showcase apps' open decisions and performance rows
 
-- **Missing:** claudeusage decisions F3 and F7 (deferred), D4's runtime residual, G5 alpha assets, G6 backlight PWM, H3 (drop `java.time`, a flash lever only since 2026-10-20), H10 (the JVM task stack), P1–P5 (page-turn performance beyond SRAM placement); picoclock R3–R15 (R12 partial).
+- **Missing:** claudeusage decision F7 (deferred), D4's runtime residual, G5 alpha assets, G6 backlight PWM, H3 (drop `java.time`, a flash lever only since 2026-10-20), H10 (the JVM task stack), P1–P5 (page-turn performance beyond SRAM placement); picoclock R3–R15 (R12 partial).
 - **Evidence:** `designs/claudeusage-decisions-2026-10.md`, `designs/claudeusage-gaps-roadmap-2026-09.md`, `designs/picoclock-roadmap.md`.
-- **Estimate:** 30–60 h. **Human:** F3 and F7.
+- **Estimate:** 30–60 h. **Human:** F7.
 
 ### G12. Nightly hygiene
 

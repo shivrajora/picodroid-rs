@@ -120,15 +120,11 @@ impl<'a, H: NativeMethodHandler> Executor<'a, H> {
         // CONSTANT_InvokeDynamic entry names one implementation handle.
         let site = SiteKey::cp(frame.class_idx, cp_idx).site;
 
-        // 1. Resolve CONSTANT_InvokeDynamic -> (bootstrap_idx, name_and_type_idx)
-        let (bsm_idx, nat_idx) = cf
+        // 1-2. Resolve CONSTANT_InvokeDynamic: its bootstrap entry, the
+        //    SAM's name, and the factory descriptor (captures in, functional
+        //    interface out)
+        let (bsm_idx, sam_name, desc_bytes) = cf
             .cp_invoke_dynamic(cp_idx)
-            .ok_or(JvmError::InvalidBytecode)?;
-
-        // 2. Get the NameAndType: the SAM's name, and the factory descriptor
-        //    (captures in, functional interface out)
-        let (sam_name, desc_bytes) = cf
-            .cp_name_and_type(nat_idx)
             .ok_or(JvmError::InvalidBytecode)?;
         let factory_desc =
             core::str::from_utf8(desc_bytes).map_err(|_| JvmError::InvalidBytecode)?;

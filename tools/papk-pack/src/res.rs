@@ -2816,20 +2816,24 @@ mod tests {
             ),
         ];
         assert_eq!(INPUT_TYPE, &expect[..]);
-        // ImageView.ScaleType's constants are objects: `NAME = new ScaleType(code);`.
+        // ImageView.ScaleType is an enum: `NAME(code)`, up to the `;`.
         let path = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../sdk/java/picodroid/widget/ImageView.java");
         let text = fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
         let mut scale = BTreeMap::new();
-        for line in text.lines() {
-            let Some(rest) = line.trim().split("static final ScaleType ").nth(1) else {
+        let body = text.split("public enum ScaleType {").nth(1).unwrap();
+        for line in body.lines().map(str::trim) {
+            let Some((name, value)) = line.split_once('(') else {
                 continue;
             };
-            let Some((name, value)) = rest.split_once(" = new ScaleType(") else {
+            if !name.chars().all(|c| c.is_ascii_uppercase() || c == '_') {
                 continue;
-            };
-            let code: u32 = value.trim_end_matches(");").parse().unwrap();
-            scale.insert(name.to_string(), code);
+            }
+            let (code, end) = value.split_once(')').unwrap();
+            scale.insert(name.to_string(), code.parse().unwrap());
+            if end == ";" {
+                break;
+            }
         }
         let mut constants: Vec<(String, u32)> = SCALE_TYPE
             .iter()

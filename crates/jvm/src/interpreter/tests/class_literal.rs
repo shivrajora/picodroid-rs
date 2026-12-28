@@ -20,8 +20,6 @@ use crate::names::spelled;
 //   #5: Utf8        "m"
 //   #6: Utf8        "()Z"      ← booleanReturn
 //   #7: Utf8        "Code"
-//   #8: Class       -> #9      ← neither loaded nor a builtin
-//   #9: Utf8        "Q"
 //
 // Bytecode:
 //   ldc #1            (0x12 0x01)  → push T.class
@@ -38,7 +36,7 @@ use crate::names::spelled;
 
 static CLASS_T_LDC_IDENTITY: &[u8] = &[
     0xCA, 0xFE, 0xBA, 0xBE, 0x00, 0x00, 0x00, 0x34, // magic + version
-    0x00, 0x0A, // cp_count=10
+    0x00, 0x08, // cp_count=8
     0x07, 0x00, 0x02, // #1 Class -> #2
     0x01, 0x00, 0x01, b'T', // #2 Utf8 "T"
     0x07, 0x00, 0x04, // #3 Class -> #4
@@ -47,8 +45,6 @@ static CLASS_T_LDC_IDENTITY: &[u8] = &[
     0x01, 0x00, 0x01, b'm', // #5 Utf8 "m"
     0x01, 0x00, 0x03, b'(', b')', b'Z', // #6 Utf8 "()Z"
     0x01, 0x00, 0x04, b'C', b'o', b'd', b'e', // #7 Utf8 "Code"
-    0x07, 0x00, 0x09, // #8 Class -> #9
-    0x01, 0x00, 0x01, b'Q', // #9 Utf8 "Q"
     0x00, 0x01, 0x00, 0x01, 0x00, 0x03, // access=1, this=#1, super=#3
     0x00, 0x00, 0x00, 0x00, 0x00, 0x01, // ifaces=0, fields=0, methods=1
     0x00, 0x01, 0x00, 0x05, 0x00, 0x06, 0x00,
@@ -118,53 +114,48 @@ fn ldc_class_literal_pushes_object_ref() {
     }
 }
 
+/// What `ldc <name>.class` pushes, for a class file whose one method does it:
+/// linked, the entry is #1.
+fn ldc_class(
+    name: &str,
+    strings: &mut StringTable,
+    objects: &mut ObjectHeap,
+) -> Result<Value, JvmError> {
+    let mut a = super::asm::Asm::new();
+    let this = a.class("Ldc");
+    let obj = a.class(c::java_lang_Object);
+    let named = a.class(name);
+    let code = [0x12, named as u8, 0x57, 0x03, 0xAC]; // ldc; pop; iconst_0; ireturn
+    let class = a.finish(0x0001, this, obj, &[], Some((1, &code, &[])));
+    let classes = alloc::vec![ClassFile::parse(class).expect("parse failed")];
+    crate::interpreter::helpers::resolve_ldc(
+        &classes[0],
+        Classes::linear(&classes),
+        strings,
+        objects,
+        &mut ClassObjectCache::new(),
+        1,
+    )
+}
+
 #[test]
 fn ldc_class_for_unknown_class_errors() {
-    // CP index #8 is `Class -> #9 = "Q"`: not loaded, and not a builtin
-    // either. resolve_class_literal must return ClassNotFound (not panic,
-    // not InvalidBytecode).
-    let cf = ClassFile::parse(spelled(CLASS_T_LDC_IDENTITY)).expect("parse failed");
-    let mut classes = Vec::new();
-    classes.push(cf);
-    let mut strings = StringTable::new();
-    let mut objects = ObjectHeap::new();
-    let mut class_objects = ClassObjectCache::new();
-
-    let cf_ref = &classes[0];
-    let result = crate::interpreter::helpers::resolve_ldc(
-        cf_ref,
-        Classes::linear(&classes),
-        &mut strings,
-        &mut objects,
-        &mut class_objects,
-        8,
-    );
+    // "Q" is not loaded, and not a builtin either. resolve_class_literal
+    // must return ClassNotFound (not panic, not InvalidBytecode).
+    let result = ldc_class("Q", &mut StringTable::new(), &mut ObjectHeap::new());
     assert_eq!(result, Err(JvmError::ClassNotFound));
 }
 
 #[test]
 fn ldc_class_for_builtin_name_resolves() {
-    // CP index #3 is `Class -> #4 = "java/lang/Object"`, which has no class
-    // file and never will: the `java/**` types the JVM serves natively are
-    // classfile-less by design (`BUILTIN_CLASS_NAMES`). `Object.class`,
-    // `String.class` and `Runnable.class` must still resolve — before the
-    // builtin arm this was an uncatchable ClassNotFound.
-    let cf = ClassFile::parse(spelled(CLASS_T_LDC_IDENTITY)).expect("parse failed");
-    let mut classes = Vec::new();
-    classes.push(cf);
+    // java/lang/Object has no class file and never will: the `java/**` types
+    // the JVM serves natively are classfile-less by design
+    // (`BUILTIN_CLASS_NAMES`). `Object.class`, `String.class` and
+    // `Runnable.class` must still resolve — before the builtin arm this was
+    // an uncatchable ClassNotFound.
     let mut strings = StringTable::new();
     let mut objects = ObjectHeap::new();
-    let mut class_objects = ClassObjectCache::new();
-
-    let cf_ref = &classes[0];
-    let result = crate::interpreter::helpers::resolve_ldc(
-        cf_ref,
-        Classes::linear(&classes),
-        &mut strings,
-        &mut objects,
-        &mut class_objects,
-        3,
-    );
+    let result = ldc_class(c::java_lang_Object, &mut strings, &mut objects);
     let Ok(Value::ObjectRef(class_obj)) = result else {
         panic!("expected a Class object for java/lang/Object, got {result:?}");
     };

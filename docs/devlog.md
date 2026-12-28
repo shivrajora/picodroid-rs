@@ -6,6 +6,28 @@ one picks up. Routine handovers go here; a large one gets its own doc under `doc
 here. Keep entries to a few lines; the reasoning goes to [`decisions.md`](decisions.md), the
 ranked list to [`gaps.md`](gaps.md).
 
+## 2026-12-28 — before a 1.0: three fixes, and what a 1.0 would freeze
+
+- **Landed (branch `api-freeze`, five commits):**
+  1. TLS: a server that never proved it owned its certificate was accepted, and so was a
+     certificate issued by an ordinary certificate; three ways for a server to panic the board.
+     New fuzz target `tls_flight`, chain tests in `pd-tls`.
+  2. `new ArrayList<>(collection)` returned an empty list (hence `My IP: 0.0.0.0`, and scheduled
+     executors that never cancelled). The SDK is now held to its own contract
+     (`:sdk:verifySdkContract`).
+  3. JDK classes under their JDK names (F3).
+  4. The `picodroid.*` signatures diffed against Android 14 and brought in line.
+  5. PAPK v4 / link layout 4: no class files in a package or in the firmware.
+- **Breaking:** every app needs the new imports and a rebuild; a v3 package is refused.
+- **Numbers:** framework section −34 % on both testbenches (−188,408 B rp2350, −100,288 B rp2040);
+  flash with the whole round in, against c506380c: rp2350 1,601,472 → 1,408,856 B, rp2040
+  1,113,748 → 1,018,560 B (accepted); RAM unchanged. 4,320 unit tests, 95/95 sim rows in each
+  shrink mode, six class and package fuzz targets clean for 45 s or more each.
+- **Still open:** TLS-11 (tell upstream **before** pushing: the first commit describes the attack).
+  The classes added here stay unshrunk until the next release cut. `sysfmt`'s fuzz finding (a
+  Wi-Fi record whose `ssid_len` lost a bit can still pass its CRC when the SSID embeds one) and
+  menudemo's key race are untouched. What still differs from Android on purpose is in G1.
+
 ## 2026-12-27 — LVGL v9.6.1, FreeRTOS+TCP V4.4.3
 
 - **Landed:** both submodules on upstream's latest tags; FreeRTOS-Kernel V11.3.3 and cyw43 v2.0.0

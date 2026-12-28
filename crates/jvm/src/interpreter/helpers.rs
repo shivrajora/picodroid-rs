@@ -221,7 +221,7 @@ pub(super) fn resolve_ldc(
         crate::parity::count_ldc_string();
         // A constant of a packed set is a row of its section's literal
         // pool: the reference is the pool's base plus the row.
-        if let Some(r) = strings.literal_ref(cf.data(), lit) {
+        if let Some(r) = strings.literal_ref(cf.body(), lit) {
             return Ok(Value::Reference(r));
         }
         // A class linked on its own (tests, `link-at-load`) has no pool.
@@ -1177,7 +1177,8 @@ pub(super) fn resolve_static_field(
 ) -> Option<(usize, usize)> {
     fn declared_in(cf: &ClassFile, field_name: &[u8]) -> Option<usize> {
         cf.static_fields().iter().position(|f| {
-            cf.cp_utf8(f.name_index)
+            cf.view()
+                .field_name(f)
                 .is_some_and(|n| name_eq(n, field_name))
         })
     }

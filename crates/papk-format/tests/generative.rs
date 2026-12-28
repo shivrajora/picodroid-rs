@@ -12,6 +12,7 @@
 //! Failures print the generation index; reproduce by keeping SEED fixed.
 #![cfg(feature = "write")]
 
+use class_link::build::{link_class, unlinked};
 use papk_format::{
     find_manifest_value, find_manifest_value_in_prefix, keys, validate_structure, AssetSpec,
     EntryPoint, ManifestSpec, Papk, PapkBuilder,
@@ -298,8 +299,8 @@ fn round_trip_200_random_papks() {
         for (got, (name, blob)) in classes.iter().zip(&spec.classes) {
             assert_eq!(got.name, name.as_bytes(), "case {case}");
             assert_eq!(
-                class_link::build::unpooled_class(&got.linked()).unwrap(),
-                *blob,
+                link_class(&unlinked(&got.linked()).unwrap()),
+                link_class(blob),
                 "case {case}"
             );
         }
