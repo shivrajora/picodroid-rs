@@ -6,7 +6,8 @@ use crate::der_certificate::ECDSA_SHA384;
 use crate::der_certificate::ED25519;
 use crate::der_certificate::{
     DecodedCertificate, ECDSA_SHA256, HOSTNAME_MAXLEN, MAX_SAN_DNS_NAMES, Time,
-    extract_common_name, extract_san_dns_names, extract_san_ip_addresses, MAX_SAN_IP_ADDRESSES,
+    extensions_allow, extract_common_name, extract_san_dns_names, extract_san_ip_addresses,
+    MAX_SAN_IP_ADDRESSES,
 };
 #[cfg(feature = "rsa")]
 use crate::der_certificate::{RSA_PKCS1_SHA256, RSA_PKCS1_SHA384, RSA_PKCS1_SHA512};
@@ -128,8 +129,11 @@ where
             san_ip_addresses: heapless::Vec::new(),
         };
 
+        // The walk runs from the entry the anchor issued down to the leaf.
+        let mut below = cert.entries.len();
         for (p, q) in CertificateChain::new(&(&self.ca).into(), &cert) {
-            names = verify_certificate(p, q, Clock::now())?;
+            below = below.saturating_sub(1);
+            names = verify_certificate(p, q, Clock::now(), below)?;
         }
 
         if !tls_hostname_match(&names, &self.host) {
@@ -146,7 +150,12 @@ where
     }
 
     fn verify_signature(&mut self, verify: CertificateVerifyRef) -> Result<(), TlsError> {
-        let handshake_hash = unwrap!(self.certificate_transcript.take());
+        // PICODROID: no certificate came first; the handshake's order check
+        // refuses that too, but the server must not be able to panic us.
+        let handshake_hash = self
+            .certificate_transcript
+            .take()
+            .ok_or(TlsError::InvalidHandshake)?;
         let ctx_str = b"TLS 1.3, server CertificateVerify\x00";
         let mut msg: Vec<u8, 146> = Vec::new();
         msg.resize(64, 0x20).map_err(|_| TlsError::EncodeError)?;
@@ -155,7 +164,11 @@ where
         msg.extend_from_slice(&handshake_hash.finalize())
             .map_err(|_| TlsError::EncodeError)?;
 
-        let certificate = unwrap!(self.certificate.as_ref()).try_into()?;
+        let certificate = self
+            .certificate
+            .as_ref()
+            .ok_or(TlsError::InvalidHandshake)?
+            .try_into()?;
         verify_signature(&msg[..], &certificate, &verify)?;
         Ok(())
     }
@@ -207,7 +220,7 @@ fn verify_signature(
         SignatureScheme::Ed25519 => {
             use ed25519_dalek::{Signature, Verifier, VerifyingKey};
             let verifying_key: VerifyingKey =
-                VerifyingKey::from_bytes(public_key.try_into().unwrap())
+                VerifyingKey::from_bytes(public_key.try_into().map_err(|_| TlsError::DecodeError)?)
                     .map_err(|_| TlsError::DecodeError)?;
             let signature =
                 Signature::try_from(verify.signature).map_err(|_| TlsError::DecodeError)?;
@@ -307,6 +320,7 @@ fn verify_certificate(
     verifier: &CertificateEntryRef,
     certificate: &CertificateEntryRef,
     now: Option<u64>,
+    below: usize,
 ) -> Result<CertificateNames, TlsError> {
     let mut verified = false;
     let mut common_name = None;
@@ -340,6 +354,16 @@ fn verify_certificate(
         // PICODROID: the iPAddress entries too.
         san_ip_addresses = extract_san_ip_addresses(&parsed_certificate.tbs_certificate)
             .map_err(|_| TlsError::DecodeError)?;
+
+        // PICODROID: an entry that issued another must be a CA. Without this,
+        // the holder of any certificate an anchor's CA issued could sign one
+        // for any host name. `below` counts the entries under this one.
+        if !extensions_allow(&parsed_certificate.tbs_certificate, below)
+            .map_err(|_| TlsError::DecodeError)?
+        {
+            error!("Certificate may not be used at depth {}", below);
+            return Err(TlsError::InvalidCertificate);
+        }
 
         if let Some(now) = now {
             if get_cert_time(parsed_certificate.tbs_certificate.validity.not_before) > now
@@ -389,7 +413,7 @@ fn verify_certificate(
             ED25519 => {
                 use ed25519_dalek::{Signature, Verifier, VerifyingKey};
                 let verifying_key: VerifyingKey =
-                    VerifyingKey::from_bytes(ca_public_key.try_into().unwrap())
+                    VerifyingKey::from_bytes(ca_public_key.try_into().map_err(|_| TlsError::DecodeError)?)
                         .map_err(|_| TlsError::DecodeError)?;
 
                 let signature = Signature::try_from(

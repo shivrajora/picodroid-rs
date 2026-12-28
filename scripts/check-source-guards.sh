@@ -203,10 +203,13 @@ PANIC_BASELINE="$REPO_ROOT/scripts/panic-baseline.conf"
 # (build_support, test_support, fuzz-targets, tools/) are not counted: a
 # panic there fails a build or a test, not a board. The crates at zero carry
 # `#![deny(clippy::unwrap_used, ...)]` as well (clippy.toml allows them in
-# tests); the ratchet is for the crates still on their way down.
+# tests); the ratchet is for the crates still on their way down. The vendored
+# TLS client is counted too: it parses what a hostile server sends, and three
+# of its panics were reachable from there until 2026-12-27. Its `unwrap!`
+# macro counts as an unwrap.
 panic_counts() {
   local dir
-  for dir in "$REPO_ROOT"/crates/*/ "$REPO_ROOT"/platforms/*/; do
+  for dir in "$REPO_ROOT"/crates/*/ "$REPO_ROOT"/platforms/*/ "$REPO_ROOT"/third_party/embedded-tls/; do
     [[ -f "$dir/Cargo.toml" ]] || continue
     dir="${dir%/}"
     case "${dir#"$REPO_ROOT"/}" in
@@ -224,6 +227,7 @@ panic_counts() {
             if (line ~ /^[[:space:]]*\/\//) next
             gsub(/"([^"\\]|\\.)*"/, "\"\"", line)
             u += gsub(/\.unwrap\(\)/, "&", line)
+            u += gsub(/(^|[^_a-zA-Z])unwrap!\(/, "&", line)
             e += gsub(/\.expect\(/, "&", line)
             p += gsub(/(^|[^_a-zA-Z])panic!/, "&", line)
             r += gsub(/(^|[^_a-zA-Z])unreachable!/, "&", line)

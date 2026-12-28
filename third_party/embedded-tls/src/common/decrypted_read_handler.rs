@@ -56,9 +56,9 @@ impl DecryptedReadHandler<'_> {
                 // by the user.
                 Ok(())
             }
-            ServerRecord::Handshake(_) => {
-                unimplemented!()
-            }
+            // PICODROID: the server chooses what it sends; anything else after
+            // the handshake is an error, not a panic.
+            ServerRecord::Handshake(_) => Err(TlsError::InvalidHandshake),
         }
     }
 }

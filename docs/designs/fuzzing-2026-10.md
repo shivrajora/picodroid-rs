@@ -438,3 +438,12 @@ this section wins.
     JVM's hot path. That is a change to measure, not to slip in. The interpreter's run-time checks held
      everywhere else the fuzzer reached: no out-of-bounds access, and no
      ASan report.
+- **2026-12-27: `tls_flight`, the attacker `tls_server` cannot be.** `tls_server` has no
+  handshake keys, so it reaches the plaintext record layer only, and its assertion ("no
+  handshake finishes") held while a server that skipped its certificate was accepted. The new
+  target puts a real key exchange behind the socket (`tls_peer.rs`) and lets the input choose
+  the records: well-formed messages in any order, raw ones, a correct `Finished`, plaintext.
+  With the device's verifier no flight may open the session, since the harness holds no
+  certificate key; with no verifier the handshake may finish and the records after it are read.
+  Its first six inputs are the bugs it was written for (`fuzz/regress/tls_flight/finding-*`);
+  the nightly's own `tls_server` finding is `finding-plaintext-certificate-verify`.

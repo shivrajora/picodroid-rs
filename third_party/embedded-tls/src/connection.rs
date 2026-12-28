@@ -59,7 +59,13 @@ where
         };
 
         let content_type =
-            ContentType::of(*app_data.as_slice().last().unwrap()).ok_or(TlsError::InvalidRecord)?;
+            // PICODROID: a record that decrypts to nothing has no content type; the
+            // peer picks the plaintext, so that is its error, not a panic.
+            app_data
+                .as_slice()
+                .last()
+                .and_then(|b| ContentType::of(*b))
+                .ok_or(TlsError::InvalidRecord)?;
 
         trace!("Decrypting: content type = {:?}", content_type);
 
@@ -86,9 +92,14 @@ where
             _ => return Err(TlsError::Unimplemented),
         }
         key_schedule.increment_counter();
-    } else {
-        trace!("Not decrypting: content_type = {:?}", record.content_type());
+    } else if let ServerRecord::ChangeCipherSpec(_) = record {
         cb(key_schedule, record)?;
+    } else {
+        // PICODROID: everything after ServerHello is encrypted (RFC 8446 §5).
+        // Without this, anyone on the path could speak a handshake message or
+        // end the stream with a plaintext close_notify.
+        warn!("Plaintext record after ServerHello: {:?}", record.content_type());
+        return Err(TlsError::InvalidRecord);
     }
     Ok(())
 }
@@ -128,10 +139,33 @@ where
         .map_err(|_| TlsError::InvalidApplicationData)
 }
 
+/// PICODROID: how far the server's encrypted flight has come. The messages
+/// arrive in one order (RFC 8446 §4.4), and `Finished` proves nothing about
+/// who the server is, so it is accepted only once a certificate and its
+/// signature were (or a PSK authenticates both sides).
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+enum ServerFlight {
+    /// Nothing yet: `EncryptedExtensions` comes first.
+    Start,
+    /// `CertificateRequest`, `Certificate`, or `Finished` when no certificate
+    /// is needed.
+    Extensions,
+    /// `Certificate` only: a `CertificateRequest` came.
+    Requested,
+    /// `CertificateVerify` only.
+    Certificate,
+    /// `Finished` only: the server proved it holds the certificate's key.
+    Authenticated,
+    /// Nothing more under the handshake keys.
+    Finished,
+}
+
 pub struct Handshake<CipherSuite>
 where
     CipherSuite: TlsCipherSuite,
 {
+    server_flight: ServerFlight,
     traffic_hash: Option<CipherSuite::Hash>,
     secret: Option<EphemeralSecret>,
     certificate_request: Option<CertificateRequest>,
@@ -143,6 +177,7 @@ where
 {
     pub fn new() -> Handshake<CipherSuite> {
         Handshake {
+            server_flight: ServerFlight::Start,
             traffic_hash: None,
             secret: None,
             certificate_request: None,
@@ -202,7 +237,13 @@ impl<'a> State {
                     .await?;
 
                 let result =
-                    process_server_verify(handshake, key_schedule, crypto_provider, record);
+                    process_server_verify(
+                        handshake,
+                        key_schedule,
+                        crypto_provider,
+                        config.psk.is_some(),
+                        record,
+                    );
 
                 handle_processing_error(result, transport, key_schedule, tx_buf).await
             }
@@ -266,7 +307,13 @@ impl<'a> State {
                 let record = record_reader.read_blocking(transport, key_schedule.read_state())?;
 
                 let result =
-                    process_server_verify(handshake, key_schedule, crypto_provider, record);
+                    process_server_verify(
+                        handshake,
+                        key_schedule,
+                        crypto_provider,
+                        config.psk.is_some(),
+                        record,
+                    );
 
                 handle_processing_error_blocking(result, transport, key_schedule, tx_buf)
             }
@@ -439,15 +486,45 @@ fn process_server_verify<Provider>(
     handshake: &mut Handshake<Provider::CipherSuite>,
     key_schedule: &mut KeySchedule<Provider::CipherSuite>,
     crypto_provider: &mut Provider,
+    has_psk: bool,
     record: ServerRecord<'_, Provider::CipherSuite>,
 ) -> Result<State, TlsError>
 where
     Provider: CryptoProvider,
 {
     let mut state = State::ServerVerify;
+    // A PSK is mixed into the handshake keys, so a server whose `Finished`
+    // verifies holds it. No verifier is the caller's choice not to check.
+    let needs_certificate = !has_psk && crypto_provider.verifier().is_ok();
     decrypt_record(key_schedule.read_state(), record, |key_schedule, record| {
         match record {
             ServerRecord::Handshake(server_handshake) => {
+                handshake.server_flight = match (handshake.server_flight, &server_handshake) {
+                    (ServerFlight::Start, ServerHandshake::EncryptedExtensions(_)) => {
+                        ServerFlight::Extensions
+                    }
+                    (ServerFlight::Extensions, ServerHandshake::CertificateRequest(_)) => {
+                        ServerFlight::Requested
+                    }
+                    (
+                        ServerFlight::Extensions | ServerFlight::Requested,
+                        ServerHandshake::Certificate(_),
+                    ) => ServerFlight::Certificate,
+                    (ServerFlight::Certificate, ServerHandshake::CertificateVerify(_)) => {
+                        ServerFlight::Authenticated
+                    }
+                    (ServerFlight::Authenticated, ServerHandshake::Finished(_)) => {
+                        ServerFlight::Finished
+                    }
+                    (
+                        ServerFlight::Extensions | ServerFlight::Requested,
+                        ServerHandshake::Finished(_),
+                    ) if !needs_certificate => ServerFlight::Finished,
+                    (at, _) => {
+                        warn!("Handshake message out of order after {:?}", at);
+                        return Err(TlsError::InvalidHandshake);
+                    }
+                };
                 match server_handshake {
                     ServerHandshake::EncryptedExtensions(_) => {}
                     ServerHandshake::Certificate(certificate) => {

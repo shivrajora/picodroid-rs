@@ -66,6 +66,7 @@ TARGETS=(
   "json_ops|1|none"
   "der|1|none"
   "tls_server|3|address"
+  "tls_flight|3|address"
   "tls_verify|2|address"
   "records|1|none"
   "sntp|1|none"

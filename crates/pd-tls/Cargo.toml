@@ -18,7 +18,7 @@ rsa = ["embedded-tls/rsa"]
 
 [dependencies]
 # TLS 1.3 client, vendored under third_party/embedded-tls through the root
-# [patch.crates-io] (README-PICODROID.md there lists the two local changes).
+# [patch.crates-io] (README-PICODROID.md there lists the local changes).
 embedded-tls = { version = "0.19", default-features = false, features = ["rustpki", "p384"] }
 embedded-io = { version = "0.7", default-features = false }
 # The handshake RNG (rng.rs): HMAC-SHA256 over a counter, seeded from the

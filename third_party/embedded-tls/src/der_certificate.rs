@@ -18,6 +18,10 @@ const DNS_NAME_TAG: u8 = 0x82;
 const IP_ADDRESS_TAG: u8 = 0x87;
 const COMMON_NAME_OID: ObjectIdentifier = ObjectIdentifier::new_unwrap("2.5.4.3");
 const SUBJECT_ALT_NAME_OID: ObjectIdentifier = ObjectIdentifier::new_unwrap("2.5.29.17");
+const KEY_USAGE_OID: ObjectIdentifier = ObjectIdentifier::new_unwrap("2.5.29.15");
+const BASIC_CONSTRAINTS_OID: ObjectIdentifier = ObjectIdentifier::new_unwrap("2.5.29.19");
+const CERTIFICATE_POLICIES_OID: ObjectIdentifier = ObjectIdentifier::new_unwrap("2.5.29.32");
+const EXTENDED_KEY_USAGE_OID: ObjectIdentifier = ObjectIdentifier::new_unwrap("2.5.29.37");
 
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord, Sequence, ValueOrd)]
 pub struct AlgorithmIdentifier<'a> {
@@ -329,4 +333,49 @@ pub fn extract_san_ip_addresses<'a>(
         }
     }
     Ok(addrs)
+}
+
+/// PICODROID: `BasicConstraints` (RFC 5280 §4.2.1.9).
+#[derive(Sequence)]
+struct BasicConstraints {
+    #[asn1(default = "Default::default")]
+    ca: bool,
+    #[asn1(optional = "true")]
+    path_len: Option<u8>,
+}
+
+/// PICODROID: whether a certificate's extensions let it stand where it does in
+/// a chain with `below` entries under it (0 = the server's own certificate).
+///
+/// An entry with one below it issued that one, so it must say it is a CA, with
+/// a path length that covers the CAs in between, and its key usage, when
+/// stated, must include signing certificates. A critical extension this
+/// verifier does not know refuses the certificate (RFC 5280 §4.2).
+pub fn extensions_allow(tbs: &TbsCertificate<'_>, below: usize) -> Result<bool, der::Error> {
+    /// `keyCertSign`, bit 5 of the `KeyUsage` BIT STRING, first octet.
+    const KEY_CERT_SIGN: u8 = 0x04;
+    let mut is_ca = false;
+    let mut may_sign = true;
+    if let Some(extensions) = &tbs.extensions {
+        for ext in extensions.iter() {
+            ext.extn_value.tag().assert_eq(Tag::OctetString)?;
+            let value = ext.extn_value.value();
+            if ext.extn_id == BASIC_CONSTRAINTS_OID {
+                let bc = BasicConstraints::from_der(value)?;
+                // The CAs between this one and the leaf.
+                let between = below.saturating_sub(1);
+                is_ca = bc.ca && bc.path_len.is_none_or(|n| n as usize >= between);
+            } else if ext.extn_id == KEY_USAGE_OID {
+                let bits = BitStringRef::from_der(value)?;
+                may_sign = bits.raw_bytes().first().is_some_and(|b| b & KEY_CERT_SIGN != 0);
+            } else if ext.critical == Some(true)
+                && ext.extn_id != SUBJECT_ALT_NAME_OID
+                && ext.extn_id != CERTIFICATE_POLICIES_OID
+                && ext.extn_id != EXTENDED_KEY_USAGE_OID
+            {
+                return Ok(false);
+            }
+        }
+    }
+    Ok(below == 0 || (is_ca && may_sign))
 }

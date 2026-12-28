@@ -33,6 +33,7 @@ pub mod records;
 pub mod rescan;
 pub mod stubs;
 pub mod tls;
+mod tls_peer;
 
 /// A target: any bytes in, a panic on a finding.
 pub type Target = fn(&[u8]);
@@ -58,6 +59,7 @@ pub const TARGETS: &[(&str, Target)] = &[
     ("json_ops", json::json_ops),
     ("der", tls::der),
     ("tls_server", tls::tls_server),
+    ("tls_flight", tls::tls_flight),
     ("tls_verify", tls::tls_verify),
     ("records", records::records),
     ("sntp", codec::sntp),

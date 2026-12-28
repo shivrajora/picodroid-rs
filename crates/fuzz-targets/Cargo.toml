@@ -26,3 +26,10 @@ pd-json = { path = "../pd-json" }
 pd-tls = { path = "../pd-tls" }
 pdb-protocol = { path = "../pdb-protocol" }
 pico-jvm = { path = "../jvm", features = ["link-at-load"] }
+# `tls_peer.rs`: the server's half of a handshake, and the client with no
+# verifier. All of these are embedded-tls's own dependencies.
+embedded-tls = { version = "0.19", default-features = false, features = ["rustpki", "p384"] }
+aes-gcm = { version = "0.10", default-features = false, features = ["aes", "alloc"] }
+hmac = { version = "0.12", default-features = false }
+p256 = { version = "0.13", default-features = false, features = ["ecdh"] }
+sha2 = { version = "0.10", default-features = false }

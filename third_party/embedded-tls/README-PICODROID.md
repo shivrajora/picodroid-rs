@@ -22,6 +22,23 @@ dropped; `src/` is upstream plus the marked `PICODROID` changes below:
    caller's stack, and a picodroid pool worker closing a session after a fetch overflowed
    an 8 KB stack in the record write (2026-09-27). `pd_tls::TlsSession::close` sends the
    alert in place and drops the boxed connection.
+5. The server's encrypted flight has an order (2026-12-27, **security**). `connection.rs`'s
+   `ServerFlight` accepts `Finished` only after a `Certificate` and a `CertificateVerify` the
+   verifier passed; with a PSK, or with no verifier, the certificate stays optional. Upstream
+   0.19.0 takes the messages in any order, so a server that sent `EncryptedExtensions` and
+   `Finished` alone was accepted under any host name.
+6. Only a CA may issue (2026-12-27, **security**). `der_certificate.rs::extensions_allow`:
+   an entry with another below it needs `BasicConstraints` `cA`, a path length that covers
+   the entries between, and `keyCertSign` when it states a key usage; an unknown critical
+   extension refuses the certificate. Upstream checks only the signatures, so the holder of
+   any certificate under a trusted root could sign one for any host.
+7. After ServerHello nothing is taken in the clear but `ChangeCipherSpec`
+   (`decrypt_record`): a plaintext `close_notify` ended a stream, and a plaintext handshake
+   message was processed.
+8. Panics a server could cause are errors: `CertificateVerify` with no certificate
+   (`pki.rs`, `webpki.rs`), a record that decrypts to nothing, a handshake message other than
+   `NewSessionTicket` after the handshake, a malformed Ed25519 key. `scripts/panic-baseline.conf`
+   counts what is left; none of it is reached by what a server sends.
 
 This copy is picodroid's own fork of the crate for now: the patches stay here and are
 carried across any future bump; no upstream pull requests are planned.

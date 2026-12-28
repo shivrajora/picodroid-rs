@@ -322,6 +322,8 @@ above applies unchanged; the difference is what `connect()` does on the wire:
   P-256 key exchange.
 - The server name is sent (SNI) and checked against the certificate — an IP literal in the
   URL is checked against the certificate's IP entries instead, and sends no SNI.
+- Every certificate above the server's own must be a CA's (`BasicConstraints`, its path length and
+  key usage). Revocation, name constraints and extended key usage are not checked.
 - The chain is verified against the runtime's compiled-in root store (GTS, ISRG / Let's
   Encrypt, DigiCert, GlobalSign, Sectigo / USERTrust, Amazon; ECDSA and RSA), so any
   public host under those roots works: `api.anthropic.com`, `api.github.com`,
