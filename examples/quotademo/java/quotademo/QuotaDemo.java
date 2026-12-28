@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package quotademo;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import picodroid.app.Application;
 import picodroid.app.usage.StorageStats;
 import picodroid.app.usage.StorageStatsManager;
 import picodroid.content.pm.PackageManager;
-import picodroid.io.File;
-import picodroid.io.FileOutputStream;
 import picodroid.os.Build;
 import picodroid.os.StatFs;
 import picodroid.util.Log;

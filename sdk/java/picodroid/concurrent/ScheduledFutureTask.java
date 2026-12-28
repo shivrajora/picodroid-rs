@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package picodroid.concurrent;
 
+import java.util.concurrent.Callable;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 
 /**
  * A {@link FutureTask} armed in the runtime's deadline table. The table posts it to the main queue

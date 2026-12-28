@@ -172,7 +172,7 @@ pub const DISPATCH_SITES: &[(&str, &str)] = &[
     // Main-executor + background-pool drain invoke this static bridge,
     // which then calls `r.run()` via bytecode so lambda proxies resolve
     // through the interpreter's invokeinterface path.
-    (c::picodroid_concurrent_Executors, m::dispatchRunnable),
+    (c::picodroid_concurrent_AppExecutors, m::dispatchRunnable),
     (c::picodroid_app_AlertDialog, m::fireButtonClick),
     (c::picodroid_app_Activity, m::performCreate),
     (c::picodroid_app_Activity, m::performStart),

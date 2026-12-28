@@ -5,6 +5,8 @@ import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.Closeable;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -15,8 +17,6 @@ import java.io.Reader;
 import java.io.Writer;
 import picodroid.app.Application;
 import picodroid.content.Context;
-import picodroid.io.FileInputStream;
-import picodroid.io.FileOutputStream;
 import picodroid.util.Log;
 
 /**

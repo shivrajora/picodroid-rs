@@ -4,11 +4,11 @@ package http_get;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import picodroid.app.Application;
 import picodroid.content.Context;
 import picodroid.net.ConnectivityManager;
-import picodroid.net.HttpURLConnection;
-import picodroid.net.URL;
 import picodroid.os.SystemClock;
 import picodroid.util.Log;
 
@@ -62,8 +62,9 @@ public class HttpGet extends Application {
 
   private void doGet() {
     Log.i(TAG, "GET " + BASE_URL);
-    HttpURLConnection c = new URL(BASE_URL).openConnection();
+    HttpURLConnection c = null;
     try {
+      c = (HttpURLConnection) new URL(BASE_URL).openConnection();
       c.connect();
       int code = c.getResponseCode();
       Log.i(TAG, "  status=" + code + " content-length=" + c.getContentLength());
@@ -81,15 +82,18 @@ public class HttpGet extends Application {
       // class javadoc for how to run one.
       Log.i(TAG, "  GET failed: " + e.getMessage());
     } finally {
-      c.disconnect();
+      if (c != null) {
+        c.disconnect();
+      }
     }
   }
 
   private void doPost() {
     byte[] body = new byte[] {'h', 'e', 'l', 'l', 'o'};
     Log.i(TAG, "POST " + BASE_URL + " body=" + body.length + "B");
-    HttpURLConnection c = new URL(BASE_URL).openConnection();
+    HttpURLConnection c = null;
     try {
+      c = (HttpURLConnection) new URL(BASE_URL).openConnection();
       c.setRequestMethod("POST");
       c.setDoOutput(true);
       c.setFixedLengthStreamingMode(body.length);
@@ -103,15 +107,18 @@ public class HttpGet extends Application {
     } catch (IOException e) {
       Log.i(TAG, "  POST failed: " + e.getMessage());
     } finally {
-      c.disconnect();
+      if (c != null) {
+        c.disconnect();
+      }
     }
   }
 
   /** Sends custom request headers and reads the response headers back. */
   private void doHeaders() {
     Log.i(TAG, "GET with headers " + BASE_URL);
-    HttpURLConnection c = new URL(BASE_URL).openConnection();
+    HttpURLConnection c = null;
     try {
+      c = (HttpURLConnection) new URL(BASE_URL).openConnection();
       c.setRequestProperty("Accept", "text/html");
       c.setRequestProperty("X-Picodroid", "demo");
       // setRequestProperty replaces; addRequestProperty would send both.
@@ -136,7 +143,9 @@ public class HttpGet extends Application {
     } catch (IOException e) {
       Log.i(TAG, "  header demo failed: " + e.getMessage());
     } finally {
-      c.disconnect();
+      if (c != null) {
+        c.disconnect();
+      }
     }
   }
 }

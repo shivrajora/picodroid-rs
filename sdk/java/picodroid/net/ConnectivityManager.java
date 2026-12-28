@@ -2,7 +2,7 @@
 package picodroid.net;
 
 import picodroid.annotation.Hide;
-import picodroid.concurrent.Executors;
+import picodroid.concurrent.AppExecutors;
 
 /**
  * Tells an app what network the board has and when it comes and goes, mirroring {@code
@@ -194,7 +194,7 @@ public class ConnectivityManager {
     if (network != null && request.matches(capabilities)) {
       // Android never calls back from inside register: the app hears onAvailable once its own
       // frame is over, so an Activity that registers in onCreate has its views by then.
-      Executors.mainExecutor()
+      AppExecutors.mainExecutor()
           .execute(() -> deliverInitial(networkCallback, network, capabilities));
     }
   }

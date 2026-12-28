@@ -3,16 +3,21 @@ package picodroid.concurrent;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Future;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 
 /**
- * The {@link ScheduledExecutorService} behind {@link Executors#mainScheduledExecutor()}.
+ * The {@link ScheduledExecutorService} behind {@link AppExecutors#mainScheduledExecutor()}.
  *
  * <p>Its one thread is the main thread. The runtime keeps a small table of deadlines that its frame
  * tick checks, posting each due task to the main queue, so a scheduled task costs a table slot
  * rather than a 16 KiB task stack and runs where widgets may be touched. The other side of that
  * coin: a task that blocks stalls the UI for as long as it runs, as it would on a {@code Handler},
- * so hand blocking work to {@link Executors#backgroundExecutor()} from the task.
+ * so hand blocking work to {@link AppExecutors#backgroundExecutor()} from the task.
  *
  * <p>{@link #shutdown()} keeps the JDK's default policy — one-shot tasks still due run, periodic
  * ones stop — and {@link #shutdownNow()} cancels everything, which is what an Activity's {@code

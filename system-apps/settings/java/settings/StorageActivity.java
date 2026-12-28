@@ -5,7 +5,7 @@ import java.util.List;
 import picodroid.app.Activity;
 import picodroid.app.usage.StorageStats;
 import picodroid.app.usage.StorageStatsManager;
-import picodroid.concurrent.Executors;
+import picodroid.concurrent.AppExecutors;
 import picodroid.content.pm.PackageInfo;
 import picodroid.content.pm.PackageManager;
 import picodroid.os.Bundle;
@@ -76,7 +76,7 @@ public class StorageActivity extends Activity {
 
   /** The numbers, off the UI thread: the data walks block a pool worker, not the tick. */
   private void fetch() {
-    Executors.backgroundExecutor().execute(() -> fetchAll());
+    AppExecutors.backgroundExecutor().execute(() -> fetchAll());
   }
 
   private void fetchAll() {

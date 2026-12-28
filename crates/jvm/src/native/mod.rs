@@ -170,6 +170,14 @@ pub const BUILTIN_CLASS_NAMES: &[&str] = &[
     // What the SDK's java.io streams, readers and writers implement; extends
     // AutoCloseable through BUILTIN_INTERFACES.
     c::java_io_Closeable,
+    // `java.util.concurrent`'s interfaces: the SDK declares them for its own
+    // executors to compile against (`COMPILE_ONLY_CLASSES`).
+    c::java_util_concurrent_Callable,
+    c::java_util_concurrent_Executor,
+    c::java_util_concurrent_ExecutorService,
+    c::java_util_concurrent_Future,
+    c::java_util_concurrent_ScheduledExecutorService,
+    c::java_util_concurrent_ScheduledFuture,
     // Classfile-less classes that user code may `new`, `checkcast` or
     // `instanceof` (every name in the interpreter's `BUILTIN_SUPER` /
     // `BUILTIN_INTERFACES` tables). A `new` of a name missing here yields
@@ -214,6 +222,7 @@ pub const BUILTIN_CLASS_NAMES: &[&str] = &[
     c::java_io_IOException,
     c::java_io_InterruptedIOException,
     c::java_io_UnsupportedEncodingException,
+    c::java_io_FileNotFoundException,
     c::java_net_SocketTimeoutException,
     c::java_net_SocketException,
     c::java_net_ConnectException,
@@ -221,6 +230,7 @@ pub const BUILTIN_CLASS_NAMES: &[&str] = &[
     c::java_net_BindException,
     c::java_net_UnknownHostException,
     c::java_net_ProtocolException,
+    c::java_net_MalformedURLException,
     c::javax_net_ssl_SSLException,
     c::javax_net_ssl_SSLHandshakeException,
     c::javax_net_ssl_SSLPeerUnverifiedException,
@@ -768,6 +778,59 @@ pub const BUILTIN_INTERFACE_METHODS: &[(&str, &[BuiltinMethodRow])] = &[
     (
         c::java_lang_Thread_UncaughtExceptionHandler,
         &[(m::uncaughtException, &[d::Thread_Throwable__V])],
+    ),
+    // java.util.concurrent: what the SDK's executors and futures implement.
+    (
+        c::java_util_concurrent_Callable,
+        &[(m::call, &[d::__Object])],
+    ),
+    (
+        c::java_util_concurrent_Executor,
+        &[(m::execute, &[d::Runnable__V])],
+    ),
+    (
+        c::java_util_concurrent_ExecutorService,
+        &[
+            (m::submit, &[d::Runnable__Future, d::Callable__Future]),
+            (m::shutdown, &["()V"]),
+            (m::shutdownNow, &[d::__List]),
+            (m::isShutdown, &["()Z"]),
+            (m::isTerminated, &["()Z"]),
+            (m::awaitTermination, &[d::J_TimeUnit__Z]),
+        ],
+    ),
+    (
+        c::java_util_concurrent_ScheduledExecutorService,
+        &[
+            (
+                m::schedule,
+                &[
+                    d::Runnable_J_TimeUnit__ScheduledFuture,
+                    d::Callable_J_TimeUnit__ScheduledFuture,
+                ],
+            ),
+            (
+                m::scheduleAtFixedRate,
+                &[d::Runnable_J_J_TimeUnit__ScheduledFuture],
+            ),
+            (
+                m::scheduleWithFixedDelay,
+                &[d::Runnable_J_J_TimeUnit__ScheduledFuture],
+            ),
+        ],
+    ),
+    (
+        c::java_util_concurrent_Future,
+        &[
+            (m::cancel, &["(Z)Z"]),
+            (m::isCancelled, &["()Z"]),
+            (m::isDone, &["()Z"]),
+            (m::get, &[d::__Object, d::J_TimeUnit__Object]),
+        ],
+    ),
+    (
+        c::java_util_concurrent_ScheduledFuture,
+        &[(m::getDelay, &[d::TimeUnit__J])],
     ),
     // java.util.function: one abstract method each. `UnaryOperator` and
     // `BinaryOperator` inherit theirs through `BUILTIN_INTERFACES` edges at

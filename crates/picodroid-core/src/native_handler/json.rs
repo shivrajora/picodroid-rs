@@ -35,7 +35,7 @@ pub fn dispatch(
     key: NativeKey,
     ctx: &mut NativeContext<'_>,
 ) -> Option<Result<Option<Value>, JvmError>> {
-    if key.class != ch::picodroid_json_JSONObject {
+    if key.class != ch::org_json_JSONObject {
         return None;
     }
     let r = match key.method {

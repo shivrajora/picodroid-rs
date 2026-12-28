@@ -2,6 +2,9 @@
 package picodroid.net;
 
 import java.io.IOException;
+import java.net.DatagramPacket;
+import java.net.DatagramSocket;
+import java.net.InetAddress;
 import picodroid.os.SystemClock;
 
 /**
@@ -45,9 +48,9 @@ public class SntpClient {
   public boolean requestTime(String host, int timeoutMs) {
     DatagramSocket socket = null;
     try {
-      int server = InetAddress.getByName(host).getRawAddress();
+      InetAddress server = InetAddress.getByName(host);
       socket = new DatagramSocket(0);
-      socket.setTimeout(timeoutMs);
+      socket.setSoTimeout(timeoutMs);
       byte[] buf = new byte[PACKET_BYTES];
       buf[0] = (byte) ((VERSION << 3) | MODE_CLIENT);
       long requestTicks = SystemClock.elapsedRealtime();

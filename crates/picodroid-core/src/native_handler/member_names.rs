@@ -350,16 +350,19 @@ mod tests {
                     // A class name anywhere inside the literal counts — a
                     // message such as "expected java/lang/Foo" ships the
                     // spelling just as a bare literal would.
-                    let is_class = ["java/", "javax/", "picodroid/"].iter().any(|prefix| {
-                        lit.match_indices(prefix).any(|(at, _)| {
-                            (at == 0 || !lit.as_bytes()[at - 1].is_ascii_alphanumeric())
-                                && lit[at + prefix.len()..]
-                                    .bytes()
-                                    .next()
-                                    .is_some_and(|b| b.is_ascii_alphabetic())
-                        })
-                    });
-                    let is_desc = ["Ljava/", "Ljavax/", "Lpicodroid/"]
+                    let is_class =
+                        ["java/", "javax/", "org/json/", "picodroid/"]
+                            .iter()
+                            .any(|prefix| {
+                                lit.match_indices(prefix).any(|(at, _)| {
+                                    (at == 0 || !lit.as_bytes()[at - 1].is_ascii_alphanumeric())
+                                        && lit[at + prefix.len()..]
+                                            .bytes()
+                                            .next()
+                                            .is_some_and(|b| b.is_ascii_alphabetic())
+                                })
+                            });
+                    let is_desc = ["Ljava/", "Ljavax/", "Lorg/json/", "Lpicodroid/"]
                         .iter()
                         .any(|p| lit.contains(p) && lit.contains(';'));
                     // A member literal counts wherever it can reach a name

@@ -48,7 +48,7 @@ impl ResolvedBoard {
 
 /// Framework classes this board opts out of embedding, from the optional
 /// top-level `framework_class_excludes` key (a `;`- or `,`-separated list of
-/// JVM internal names, e.g. `picodroid/json/JSONObject`).
+/// JVM internal names, e.g. `org/json/JSONObject`).
 ///
 /// The SDK ships whole on every board and is loaded at boot, so each class
 /// costs its `.class` size in flash everywhere — the RP2040's program region
@@ -74,7 +74,7 @@ pub fn framework_class_excludes(board: &Option<ResolvedBoard>) -> Vec<String> {
             assert!(
                 !json_listed,
                 "board '{}' sets has_json = true but framework_class_excludes names a \
-                 picodroid/json class — drop has_json instead of listing the classes",
+                 org/json class — drop has_json instead of listing the classes",
                 b.name
             );
         }
@@ -161,9 +161,9 @@ pub const MULTI_APP_CLASSES: &[&str] = &[
 /// The SDK classes the `has_json` board.toml key owns, in JVM internal
 /// form. Inner classes follow their outer class through the embed step.
 pub const JSON_CLASSES: &[&str] = &[
-    "picodroid/json/JSONObject",
-    "picodroid/json/JSONArray",
-    "picodroid/json/JSONException",
+    "org/json/JSONObject",
+    "org/json/JSONArray",
+    "org/json/JSONException",
 ];
 
 /// The SDK classes the `has_protobuf` board.toml key owns, in JVM internal
@@ -197,7 +197,7 @@ pub const CANVAS_CLASSES: &[&str] = &["picodroid/graphics/Canvas", "picodroid/gr
 // `framework_class_excludes` by hand.
 
 /// The optional top-level `has_json = true` board.toml key: whether this
-/// board ships `picodroid.json` (the SDK classes and the Rust node pool).
+/// board ships `org.json` (the SDK classes and the Rust node pool).
 /// Off by default so a flash- or RAM-tight board pays nothing for it; on
 /// for boardless builds so the host tests cover the parser.
 pub fn has_json(board: &Option<ResolvedBoard>) -> bool {

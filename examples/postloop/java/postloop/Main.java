@@ -2,7 +2,7 @@
 package postloop;
 
 import picodroid.app.Activity;
-import picodroid.concurrent.Executors;
+import picodroid.concurrent.AppExecutors;
 import picodroid.content.Context;
 import picodroid.os.Bundle;
 import picodroid.os.SystemClock;
@@ -58,7 +58,7 @@ public class Main extends Activity {
               SystemClock.sleep(80);
               tAwake = SystemClock.elapsedRealtimeNanos();
               tPosted = tAwake;
-              Executors.mainExecutor()
+              AppExecutors.mainExecutor()
                   .execute(
                       () -> {
                         long tRan = SystemClock.elapsedRealtimeNanos();

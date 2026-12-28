@@ -2,9 +2,9 @@
 package picoenvmonkt.net
 
 import java.io.IOException
+import java.net.ServerSocket
+import java.net.Socket
 import java.net.SocketTimeoutException
-import picodroid.net.ServerSocket
-import picodroid.net.Socket
 import picodroid.os.SystemClock
 import picodroid.util.Log
 import picoenvmonkt.CITY
@@ -135,16 +135,17 @@ class HttpServer(
         try {
             val c = s.accept()
             client = c
-            c.setTimeout(CLIENT_TIMEOUT_MS)
+            c.setSoTimeout(CLIENT_TIMEOUT_MS)
             val lineLen = readRequest(c)
             if (isDashboardGet(lineLen)) {
                 val pageLen = buildPage()
-                sendAll(c, head200, head200.size)
-                sendAll(c, pageBuf, pageLen)
+                val out = c.getOutputStream()
+                out.write(head200)
+                out.write(pageBuf, 0, pageLen)
             } else {
                 // The only per-request allocation on this path is the log line.
                 Log.i(TAG, "http: 404 for ${if (lineLen > 0) requestLine(lineLen) else "(bad)"}")
-                sendAll(c, head404, head404.size)
+                c.getOutputStream().write(head404)
             }
         } catch (e: SocketTimeoutException) {
             // No client this tick, or a client stalled mid-request — both routine.
@@ -167,9 +168,10 @@ class HttpServer(
      * garbage) — the line stays as bytes; no String is built on the happy path.
      */
     private fun readRequest(client: Socket): Int {
+        val input = client.getInputStream()
         var total = 0
         while (total < reqBuf.size) {
-            val n = client.recv(reqBuf, total, reqBuf.size - total)
+            val n = input.read(reqBuf, total, reqBuf.size - total)
             if (n < 0) {
                 break // orderly EOF before a full request
             }
@@ -240,21 +242,6 @@ class HttpServer(
             }
         }
         return -1
-    }
-
-    /**
-     * `Socket.send` writes at most one 256-byte native chunk per call and returns the count (the
-     * documented NET-9 staging-buffer limit) — anything page-sized must loop.
-     */
-    private fun sendAll(client: Socket, buf: ByteArray, len: Int) {
-        var off = 0
-        while (off < len) {
-            val n = client.send(buf, off, len - off)
-            if (n <= 0) {
-                throw IOException("send stalled at $off/$len")
-            }
-            off += n
-        }
     }
 
     /** Assemble the page into [pageBuf]; returns its length. Allocation-free. */

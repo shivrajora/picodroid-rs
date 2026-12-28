@@ -675,7 +675,7 @@ pub const BUILTIN_SUPER: &[(&str, &str)] = &[
         c::java_lang_IllegalAccessException,
         c::java_lang_ReflectiveOperationException,
     ),
-    // picodroid.concurrent's ExecutorService/Future (pure Java) throw these
+    // The SDK's java.util.concurrent executors (pure Java) throw these
     // by their JDK names, alloc-by-name like the java.net family.
     (
         c::java_util_concurrent_ExecutionException,
@@ -777,6 +777,8 @@ pub const BUILTIN_SUPER: &[(&str, &str)] = &[
     (c::java_net_BindException, c::java_net_SocketException),
     (c::java_net_UnknownHostException, c::java_io_IOException),
     (c::java_net_ProtocolException, c::java_io_IOException),
+    (c::java_net_MalformedURLException, c::java_io_IOException),
+    (c::java_io_FileNotFoundException, c::java_io_IOException),
     // javax.net.ssl, thrown by HttpURLConnection's TLS handshake.
     (c::javax_net_ssl_SSLException, c::java_io_IOException),
     (
@@ -848,6 +850,21 @@ pub const BUILTIN_INTERFACES: &[(&str, &[&str])] = &[
     // readers and writers) is an `AutoCloseable` for instanceof and
     // try-with-resources.
     (c::java_io_Closeable, &[c::java_lang_AutoCloseable]),
+    (
+        c::java_util_concurrent_ExecutorService,
+        &[c::java_util_concurrent_Executor],
+    ),
+    (
+        c::java_util_concurrent_ScheduledExecutorService,
+        &[
+            c::java_util_concurrent_ExecutorService,
+            c::java_util_concurrent_Executor,
+        ],
+    ),
+    (
+        c::java_util_concurrent_ScheduledFuture,
+        &[c::java_util_concurrent_Future],
+    ),
     // `UnaryOperator<T> extends Function<T, T>`, `BinaryOperator<T> extends
     // BiFunction<T, T, T>`: the lambda's SAM resolves through the edge.
     (

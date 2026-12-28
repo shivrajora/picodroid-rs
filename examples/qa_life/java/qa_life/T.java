@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package qa_life;
 
-import picodroid.concurrent.Executors;
+import picodroid.concurrent.AppExecutors;
 import picodroid.os.SystemClock;
 import picodroid.util.Log;
 
@@ -122,7 +122,7 @@ final class T {
             continue;
           }
           if (dueAt[i] <= now) {
-            Executors.mainExecutor().execute(due[i]);
+            AppExecutors.mainExecutor().execute(due[i]);
             due[i] = null;
             idleSince = now;
           } else if (wait < 0 || dueAt[i] - now < wait) {

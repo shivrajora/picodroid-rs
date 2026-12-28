@@ -186,14 +186,17 @@ android.net.wifi.ScanResult	picodroid/net/wifi/ScanResult	partial
 android.net.wifi.WifiInfo	picodroid/net/wifi/WifiInfo	partial
 android.net.wifi.WifiConfiguration	picodroid/net/wifi/WifiConfiguration	partial
 android.net.wifi.SupplicantState	picodroid/net/wifi/SupplicantState	partial
-java.net.URL	picodroid/net/URL	partial
-java.net.HttpURLConnection	picodroid/net/HttpURLConnection	partial	java.io stream types
-javax.net.ssl.HttpsURLConnection	picodroid/net/ssl/HttpsURLConnection	partial	TLS 1.3 on RP2350 WiFi boards
-java.net.Socket	picodroid/net/Socket	partial	picodroid.net, not java.net
-java.net.ServerSocket	picodroid/net/ServerSocket	partial	picodroid.net, not java.net
-java.net.DatagramSocket	picodroid/net/DatagramSocket	partial
-java.net.DatagramPacket	picodroid/net/DatagramPacket	partial
-java.net.InetAddress	picodroid/net/InetAddress	partial
+java.net.URL	java/net/URL	partial	http and https
+java.net.URLConnection	java/net/URLConnection	partial	always an HttpURLConnection
+java.net.InetSocketAddress	java/net/InetSocketAddress	partial
+java.net.SocketAddress	java/net/SocketAddress	live
+java.net.HttpURLConnection	java/net/HttpURLConnection	partial	java.io stream types
+javax.net.ssl.HttpsURLConnection	javax/net/ssl/HttpsURLConnection	partial	TLS 1.3 on RP2350 WiFi boards
+java.net.Socket	java/net/Socket	partial	streams, timeouts, connect; no socket options or address getters
+java.net.ServerSocket	java/net/ServerSocket	partial
+java.net.DatagramSocket	java/net/DatagramSocket	partial
+java.net.DatagramPacket	java/net/DatagramPacket	partial
+java.net.InetAddress	java/net/InetAddress	partial
 android.os.SystemClock	picodroid/os/SystemClock	partial
 android.os.Bundle	picodroid/os/Bundle	partial
 android.os.Build	picodroid/os/Build	partial	VERSION.RELEASE, getSerial
@@ -201,7 +204,7 @@ android.os.PowerManager	picodroid/os/PowerManager	partial
 android.os.StatFs	picodroid/os/StatFs	partial
 android.os.Binder	picodroid/os/Binder	partial	LocalBinder base
 android.os.IBinder	picodroid/os/IBinder	partial
-android.os.Handler	-	out-of-scope	executor-only decision (2026-08-30): Executors.mainExecutor(), mainScheduledExecutor()
+android.os.Handler	-	out-of-scope	executor-only decision (2026-08-30): AppExecutors.mainExecutor(), mainScheduledExecutor()
 android.os.Looper	-	out-of-scope	executor-only decision
 android.os.Message	-	out-of-scope	executor-only decision
 android.os.AsyncTask	-	out-of-scope	deprecated on Android
@@ -227,27 +230,27 @@ com.google.android.things.pio.SpiDevice	picodroid/pio/SpiDevice	partial
 com.google.android.things.pio.UartDevice	picodroid/pio/UartDevice	partial
 android.hardware.Adc	picodroid/pio/Adc	partial	no Android counterpart; Android Things never shipped one
 java.lang.Thread	-	live	served by pico-jvm as java.lang.Thread
-java.util.concurrent.Executor	picodroid/concurrent/Executor	live
-java.util.concurrent.Executors	picodroid/concurrent/Executors	partial	mainExecutor, backgroundExecutor, mainScheduledExecutor, newFixedThreadPool
-java.util.concurrent.ExecutorService	picodroid/concurrent/ExecutorService	partial
-java.util.concurrent.ScheduledExecutorService	picodroid/concurrent/ScheduledExecutorService	partial	16 ms resolution, 16 shared slots
-java.util.concurrent.Future	picodroid/concurrent/Future	partial
-java.util.concurrent.Callable	picodroid/concurrent/Callable	live
-java.util.concurrent.TimeUnit	picodroid/concurrent/TimeUnit	partial
-java.util.concurrent.CountDownLatch	picodroid/concurrent/CountDownLatch	live
-java.util.concurrent.atomic.AtomicInteger	picodroid/concurrent/AtomicInteger	partial
-java.util.concurrent.atomic.AtomicLong	picodroid/concurrent/AtomicLong	partial
-java.util.concurrent.atomic.AtomicBoolean	picodroid/concurrent/AtomicBoolean	partial
-java.util.concurrent.atomic.AtomicReference	picodroid/concurrent/AtomicReference	partial
+java.util.concurrent.Executor	java/util/concurrent/Executor	live
+java.util.concurrent.Executors	java/util/concurrent/Executors	partial	newFixedThreadPool, newSingleThreadExecutor, newSingleThreadScheduledExecutor
+java.util.concurrent.ExecutorService	java/util/concurrent/ExecutorService	partial
+java.util.concurrent.ScheduledExecutorService	java/util/concurrent/ScheduledExecutorService	partial	16 ms resolution, 16 shared slots
+java.util.concurrent.Future	java/util/concurrent/Future	partial
+java.util.concurrent.Callable	java/util/concurrent/Callable	live
+java.util.concurrent.TimeUnit	java/util/concurrent/TimeUnit	partial
+java.util.concurrent.CountDownLatch	java/util/concurrent/CountDownLatch	live
+java.util.concurrent.atomic.AtomicInteger	java/util/concurrent/atomic/AtomicInteger	partial
+java.util.concurrent.atomic.AtomicLong	java/util/concurrent/atomic/AtomicLong	partial
+java.util.concurrent.atomic.AtomicBoolean	java/util/concurrent/atomic/AtomicBoolean	partial
+java.util.concurrent.atomic.AtomicReference	java/util/concurrent/atomic/AtomicReference	partial
 java.util.concurrent.ConcurrentHashMap	-	missing
 java.util.concurrent.locks.ReentrantLock	-	missing	synchronized works
 java.util.Timer	-	out-of-scope	executor-only decision; mainScheduledExecutor
-java.io.File	picodroid/io/File	partial	the app's private directory
-java.io.FileInputStream	picodroid/io/FileInputStream	partial
-java.io.FileOutputStream	picodroid/io/FileOutputStream	partial
-org.json.JSONObject	picodroid/json/JSONObject	partial
-org.json.JSONArray	picodroid/json/JSONArray	partial
-org.json.JSONException	picodroid/json/JSONException	live
+java.io.File	java/io/File	partial	the app's private directory
+java.io.FileInputStream	java/io/FileInputStream	partial
+java.io.FileOutputStream	java/io/FileOutputStream	partial
+org.json.JSONObject	org/json/JSONObject	partial
+org.json.JSONArray	org/json/JSONArray	partial
+org.json.JSONException	org/json/JSONException	live
 com.google.protobuf.CodedInputStream	picodroid/protobuf/CodedInputStream	partial	javalite shape
 com.google.protobuf.CodedOutputStream	picodroid/protobuf/CodedOutputStream	partial
 com.google.protobuf.MessageLite	picodroid/protobuf/MessageLite	partial
@@ -256,24 +259,25 @@ com.google.protobuf.InvalidProtocolBufferException	picodroid/protobuf/InvalidPro
 javax.inject.Inject	-	partial	resolved at build time (picodroid.di); Hilt's @ApplicationContext Context and Application bound by the framework
 android.view.Display	picodroid/graphics/Display	partial	getMetrics
 java.lang.Runtime	picodroid/os/Runtime	partial	freeMemory / totalMemory / gc
-java.util.concurrent.FutureTask	picodroid/concurrent/FutureTask	partial	
-java.util.concurrent.ScheduledFuture	picodroid/concurrent/ScheduledFuture	partial	
-java.util.concurrent.ScheduledThreadPoolExecutor	picodroid/concurrent/ScheduledThreadPoolExecutor	partial	
-java.util.concurrent.ThreadPoolExecutor	picodroid/concurrent/ThreadPoolExecutor	partial	
+java.util.concurrent.FutureTask	java/util/concurrent/FutureTask	partial	
+java.util.concurrent.ScheduledFuture	java/util/concurrent/ScheduledFuture	partial	
+java.util.concurrent.ScheduledThreadPoolExecutor	java/util/concurrent/ScheduledThreadPoolExecutor	partial	
+java.util.concurrent.ThreadPoolExecutor	java/util/concurrent/ThreadPoolExecutor	partial	
 picodroid.annotation.Hide	picodroid/annotation/Hide	addition	Android's @hide (a javadoc tag there); verifyApiContract refuses app references; compile-only
 picodroid.app.OptionsMenu	picodroid/app/OptionsMenu	addition	the menu model and its list (the options menu, Toolbar.getMenu); Android's MenuBuilder is hidden; constructor @Hide
-picodroid.concurrent.BackgroundExecutor	picodroid/concurrent/BackgroundExecutor	addition	Executors.backgroundExecutor()
-picodroid.concurrent.MainExecutor	picodroid/concurrent/MainExecutor	addition	Executors.mainExecutor(); the Looper replacement
-picodroid.concurrent.MainScheduledExecutor	picodroid/concurrent/MainScheduledExecutor	addition	Executors.mainScheduledExecutor(); the postDelayed replacement
+picodroid.concurrent.AppExecutors	picodroid/concurrent/AppExecutors	addition	the framework's executors: main thread, main-thread timer, background pool
+picodroid.concurrent.BackgroundExecutor	picodroid/concurrent/BackgroundExecutor	addition	AppExecutors.backgroundExecutor()
+picodroid.concurrent.MainExecutor	picodroid/concurrent/MainExecutor	addition	AppExecutors.mainExecutor(); the Looper replacement
+picodroid.concurrent.MainScheduledExecutor	picodroid/concurrent/MainScheduledExecutor	addition	AppExecutors.mainScheduledExecutor(); the postDelayed replacement
 picodroid.concurrent.ScheduledFutureTask	picodroid/concurrent/ScheduledFutureTask	addition	private in the JDK
 picodroid.debug.DisplayDebug	picodroid/debug/DisplayDebug	addition	showFps
 picodroid.di.ApplicationComponent	picodroid/di/ApplicationComponent	addition	JSR-330 resolved at build time
 picodroid.di.ActivitySingletonComponent	picodroid/di/ActivitySingletonComponent	addition	
 picodroid.di.Lazy	picodroid/di/Lazy	addition	
 picodroid.di.ApplicationContextModule	picodroid/di/ApplicationContextModule	addition	Hilt's internal ApplicationContextModule: what generated factories call for Application / @ApplicationContext Context
-picodroid.net.HttpInputStream	picodroid/net/HttpInputStream	addition	the stream type HttpURLConnection returns as java.io
-picodroid.net.HttpOutputStream	picodroid/net/HttpOutputStream	addition	
-picodroid.net.SocketInputStream	picodroid/net/SocketInputStream	addition	
-picodroid.net.SocketOutputStream	picodroid/net/SocketOutputStream	addition	
+java.net.HttpInputStream	java/net/HttpInputStream	addition	the stream type HttpURLConnection returns as java.io
+java.net.HttpOutputStream	java/net/HttpOutputStream	addition	
+java.net.SocketInputStream	java/net/SocketInputStream	addition	
+java.net.SocketOutputStream	java/net/SocketOutputStream	addition	
 picodroid.view.OnSwipeListener	picodroid/view/OnSwipeListener	addition	View.setOnSwipeListener
 picodroid.widget.InflaterSupport	picodroid/widget/InflaterSupport	addition	inflater plumbing

@@ -652,7 +652,7 @@ pub(crate) fn run_activity(
                 }
             }
             MainTask::Runnable(r) => {
-                // Route through the `Executors.dispatchRunnable` bytecode
+                // Route through the `AppExecutors.dispatchRunnable` bytecode
                 // bridge so the interpreter's invokeinterface path resolves
                 // lambda-proxy targets stored in Rust-side LambdaProxy
                 // metadata. Calling Runnable.run directly from Rust finds

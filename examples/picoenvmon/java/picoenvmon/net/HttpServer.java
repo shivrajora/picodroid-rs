@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package picoenvmon.net;
 
+import java.io.Closeable;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.ServerSocket;
+import java.net.Socket;
 import java.net.SocketTimeoutException;
-import picodroid.net.ServerSocket;
-import picodroid.net.Socket;
 import picodroid.os.SystemClock;
 import picodroid.util.Log;
 import picoenvmon.EnvApp;
@@ -126,16 +129,17 @@ public class HttpServer {
     Socket client = null;
     try {
       client = server.accept();
-      client.setTimeout(CLIENT_TIMEOUT_MS);
+      client.setSoTimeout(CLIENT_TIMEOUT_MS);
       int lineLen = readRequest(client);
       if (isDashboardGet(lineLen)) {
         int pageLen = buildPage();
-        sendAll(client, HEAD_200, HEAD_200.length);
-        sendAll(client, pageBuf, pageLen);
+        OutputStream out = client.getOutputStream();
+        out.write(HEAD_200);
+        out.write(pageBuf, 0, pageLen);
       } else {
         // The only per-request allocation on this path is the log line.
         Log.i(TAG, "http: 404 for " + (lineLen > 0 ? new String(reqBuf, 0, lineLen) : "(bad)"));
-        sendAll(client, HEAD_404, HEAD_404.length);
+        client.getOutputStream().write(HEAD_404);
       }
     } catch (SocketTimeoutException e) {
       // No client this tick, or a client stalled mid-request — both routine.
@@ -144,16 +148,22 @@ public class HttpServer {
     } catch (RuntimeException e) {
       Log.i(TAG, "http: unexpected: " + e);
     } finally {
-      if (client != null) {
-        client.close();
-      }
+      closeQuietly(client);
     }
   }
 
   public void close() {
-    if (server != null) {
-      server.close();
-      server = null;
+    closeQuietly(server);
+    server = null;
+  }
+
+  private static void closeQuietly(Closeable c) {
+    if (c != null) {
+      try {
+        c.close();
+      } catch (IOException e) {
+        // Nothing left to do with it.
+      }
     }
   }
 
@@ -162,9 +172,10 @@ public class HttpServer {
    * (0 on garbage) — the line stays as bytes; no String is built on the happy path.
    */
   private int readRequest(Socket client) throws IOException {
+    InputStream in = client.getInputStream();
     int total = 0;
     while (total < reqBuf.length) {
-      int n = client.recv(reqBuf, total, reqBuf.length - total);
+      int n = in.read(reqBuf, total, reqBuf.length - total);
       if (n < 0) {
         break; // orderly EOF before a full request
       }
@@ -214,21 +225,6 @@ public class HttpServer {
       }
     }
     return -1;
-  }
-
-  /**
-   * {@code Socket.send} writes at most one 256-byte native chunk per call and returns the count
-   * (the documented NET-9 staging-buffer limit) — anything page-sized must loop.
-   */
-  private static void sendAll(Socket client, byte[] buf, int len) throws IOException {
-    int off = 0;
-    while (off < len) {
-      int n = client.send(buf, off, len - off);
-      if (n <= 0) {
-        throw new IOException("send stalled at " + off + "/" + len);
-      }
-      off += n;
-    }
   }
 
   /** Assemble the page into {@link #pageBuf}; returns its length. Allocation-free. */

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! Native dispatch for `picodroid.concurrent.Executors`, the built-in
+//! Native dispatch for `picodroid.concurrent.AppExecutors`, the built-in
 //! `MainExecutor` / `BackgroundExecutor` instances and the deadline table
 //! behind `MainScheduledExecutor`.
 use crate::shrink_names::{c, ch, mh};
@@ -36,14 +36,14 @@ pub fn dispatch(
         // Factory methods return a fresh executor instance each call. The
         // Rust-side queues are static, so identity of the returned object
         // does not matter — every instance routes to the same inbox/pool.
-        (ch::picodroid_concurrent_Executors, mh::mainExecutor) => {
+        (ch::picodroid_concurrent_AppExecutors, mh::mainExecutor) => {
             let exec_class = c::picodroid_concurrent_MainExecutor;
             match ctx.objects.alloc(exec_class) {
                 Some(obj) => Some(Ok(Some(Value::ObjectRef(obj)))),
                 None => Some(Err(JvmError::StackOverflow)),
             }
         }
-        (ch::picodroid_concurrent_Executors, mh::backgroundExecutor) => {
+        (ch::picodroid_concurrent_AppExecutors, mh::backgroundExecutor) => {
             let exec_class = c::picodroid_concurrent_BackgroundExecutor;
             match ctx.objects.alloc(exec_class) {
                 Some(obj) => Some(Ok(Some(Value::ObjectRef(obj)))),

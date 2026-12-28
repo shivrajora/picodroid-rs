@@ -3,11 +3,11 @@ package picoenvmon.net;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import javax.net.ssl.SSLHandshakeException;
-import picodroid.json.JSONException;
-import picodroid.json.JSONObject;
-import picodroid.net.HttpURLConnection;
-import picodroid.net.URL;
+import org.json.JSONException;
+import org.json.JSONObject;
 import picodroid.util.Log;
 import picoenvmon.EnvApp;
 
@@ -72,7 +72,7 @@ public final class WeatherFetcher {
   public static String fetch() {
     HttpURLConnection conn = null;
     try {
-      conn = new URL(WEATHER_URL).openConnection();
+      conn = (HttpURLConnection) new URL(WEATHER_URL).openConnection();
       conn.setConnectTimeout(TIMEOUT_MS);
       conn.setReadTimeout(TIMEOUT_MS);
       conn.connect();

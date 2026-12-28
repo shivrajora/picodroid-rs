@@ -1,20 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package picodroid.content;
 
-import java.io.IOException;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileNotFoundException;
+import java.io.FileOutputStream;
+import java.util.concurrent.Executor;
 import picodroid.app.AlarmManager;
 import picodroid.app.Application;
 import picodroid.app.NotificationManager;
 import picodroid.app.usage.StorageStatsManager;
-import picodroid.concurrent.Executor;
-import picodroid.concurrent.Executors;
+import picodroid.concurrent.AppExecutors;
 import picodroid.content.pm.PackageManager;
 import picodroid.content.res.Resources;
 import picodroid.graphics.Display;
 import picodroid.hardware.SensorManager;
-import picodroid.io.File;
-import picodroid.io.FileInputStream;
-import picodroid.io.FileOutputStream;
 import picodroid.net.ConnectivityManager;
 import picodroid.net.wifi.WifiManager;
 import picodroid.os.IBinder;
@@ -187,10 +187,10 @@ public class Context {
 
   /**
    * Mirrors Android: an {@link Executor} that runs its tasks on the main thread, the one that owns
-   * the views. The same executor as {@link Executors#mainExecutor()}.
+   * the views. The same executor as {@link AppExecutors#mainExecutor()}.
    */
   public Executor getMainExecutor() {
-    return Executors.mainExecutor();
+    return AppExecutors.mainExecutor();
   }
 
   /** The package manager: what this device has installed and can launch. */
@@ -293,25 +293,23 @@ public class Context {
 
   /**
    * Open a private file for writing, creating it if needed; {@code mode} is {@link #MODE_PRIVATE}
-   * (truncate) or {@link #MODE_APPEND}. Android declares {@code FileNotFoundException} here;
-   * Picodroid throws its parent, {@link IOException}, when the file cannot be created.
+   * (truncate) or {@link #MODE_APPEND}.
+   *
+   * @throws FileNotFoundException if the file cannot be created
    */
-  public FileOutputStream openFileOutput(String name, int mode) throws IOException {
+  public FileOutputStream openFileOutput(String name, int mode) throws FileNotFoundException {
     String path = filePath(name);
     getFilesDir();
     return new FileOutputStream(path, (mode & MODE_APPEND) != 0);
   }
 
   /**
-   * Open a private file for reading. Android declares {@code FileNotFoundException}; Picodroid
-   * throws its parent, {@link IOException}, when there is no such file.
+   * Open a private file for reading.
+   *
+   * @throws FileNotFoundException if there is no such file
    */
-  public FileInputStream openFileInput(String name) throws IOException {
-    File f = new File(filePath(name));
-    if (!f.isFile()) {
-      throw new IOException("no such file: " + name);
-    }
-    return new FileInputStream(f);
+  public FileInputStream openFileInput(String name) throws FileNotFoundException {
+    return new FileInputStream(filePath(name));
   }
 
   /** The names of the files in {@link #getFilesDir}; empty when there are none yet. */
@@ -455,7 +453,7 @@ public class Context {
       throw new IllegalArgumentException("a broadcast cannot target another package");
     }
     final Context context = this;
-    Executors.mainExecutor().execute(() -> BroadcastReceiver.send(context, intent));
+    AppExecutors.mainExecutor().execute(() -> BroadcastReceiver.send(context, intent));
   }
 
   /**

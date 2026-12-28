@@ -6,7 +6,7 @@ header lines case-insensitively, detect `Transfer-Encoding: chunked`, and
 decode a chunked body incrementally with `ChunkDecoder`.
 
 No I/O, no sockets, no dependencies: the caller owns the buffer and the
-transport. picodroid's `picodroid.net.HttpURLConnection` natives
+transport. picodroid's `java.net.HttpURLConnection` natives
 (`crates/picodroid-core/src/net/http_connection.rs`) are the first consumer.
 
 `conn::RxBuffer<N, CHUNK>` is the receive side of one connection on top of

@@ -41,7 +41,7 @@ pub const PICODROID_NATIVE_CLASSES: &[&str] = &[
     c::picodroid_debug_DisplayDebug,
     c::picodroid_util_Log,
     // JSONArray declares no natives of its own: it calls JSONObject's.
-    c::picodroid_json_JSONObject,
+    c::org_json_JSONObject,
     // The two picodroid.protobuf classes that declare natives; the
     // exception, the interface and WireFormat have none.
     c::picodroid_protobuf_CodedInputStream,
@@ -49,8 +49,7 @@ pub const PICODROID_NATIVE_CLASSES: &[&str] = &[
     // AudioManager declares no natives — it is constants only.
     c::picodroid_media_ToneGenerator,
     c::java_lang_Thread,
-    c::picodroid_concurrent_Executor,
-    c::picodroid_concurrent_Executors,
+    c::picodroid_concurrent_AppExecutors,
     c::picodroid_concurrent_MainExecutor,
     c::picodroid_concurrent_BackgroundExecutor,
     c::picodroid_concurrent_MainScheduledExecutor,
@@ -113,20 +112,20 @@ pub const PICODROID_NATIVE_CLASSES: &[&str] = &[
     c::picodroid_app_AlertDialog,
     c::picodroid_app_AlertDialog_Builder,
     c::picodroid_widget_Keyboard,
-    c::picodroid_net_Socket,
-    c::picodroid_net_ServerSocket,
-    c::picodroid_net_DatagramSocket,
-    c::picodroid_net_DatagramPacket,
-    c::picodroid_net_InetAddress,
+    c::java_net_Socket,
+    c::java_net_ServerSocket,
+    c::java_net_DatagramSocket,
+    c::java_net_DatagramPacket,
+    c::java_net_InetAddress,
     c::picodroid_net_NetworkInfo,
-    c::picodroid_net_URL,
-    c::picodroid_net_HttpURLConnection,
-    c::picodroid_net_HttpInputStream,
-    c::picodroid_net_HttpOutputStream,
+    c::java_net_URL,
+    c::java_net_HttpURLConnection,
+    c::java_net_HttpInputStream,
+    c::java_net_HttpOutputStream,
     c::picodroid_net_wifi_WifiManager,
-    c::picodroid_io_File,
-    c::picodroid_io_FileInputStream,
-    c::picodroid_io_FileOutputStream,
+    c::java_io_File,
+    c::java_io_FileInputStream,
+    c::java_io_FileOutputStream,
     c::picodroid_hardware_Sensor,
     c::picodroid_hardware_SensorEvent,
     c::picodroid_hardware_SensorEventListener,
@@ -143,12 +142,12 @@ pub const API_HINTS: &[(&str, &str, &str)] = &[
     (
         c::picodroid_app_Activity,
         "runOnUiThread",
-        "use Executors.mainExecutor().execute(Runnable)",
+        "use AppExecutors.mainExecutor().execute(Runnable)",
     ),
     (
         c::picodroid_view_View,
         "postDelayed",
-        "no Handler — use ViewPropertyAnimator timers or Executors.mainExecutor()",
+        "no Handler — use ViewPropertyAnimator timers or AppExecutors.mainExecutor()",
     ),
     (
         c::picodroid_content_Context,
@@ -202,7 +201,7 @@ mod tests {
     fn api_hint_lookup() {
         assert_eq!(
             api_hint(c::picodroid_app_Activity, "runOnUiThread"),
-            Some("use Executors.mainExecutor().execute(Runnable)")
+            Some("use AppExecutors.mainExecutor().execute(Runnable)")
         );
         // Unknown (class, method) → no hint.
         assert_eq!(api_hint(c::picodroid_app_Activity, m::onCreate), None);

@@ -183,7 +183,7 @@ fn resolve_active_map_version(pkg_version: &str, shrink_maps_dir: &Path) -> Stri
 /// `build_support/names.rs` generates from the same map (see
 /// `picodroid-core/build.rs::emit_names`), so nothing translates at run time.
 ///
-/// `excludes` are JVM internal class names (`picodroid/json/JSONObject`) the
+/// `excludes` are JVM internal class names (`org/json/JSONObject`) the
 /// active board opts out of, from its `framework_class_excludes` key. The
 /// whole SDK is otherwise embedded on every board and loaded at boot, so a
 /// new class costs its full `.class` size in flash everywhere — which the
@@ -194,7 +194,9 @@ fn resolve_active_map_version(pkg_version: &str, shrink_maps_dir: &Path) -> Stri
 /// SDK classes that exist only so `sdk/java` compiles and are never
 /// embedded on any board. A `java/**` interface nested in an SDK class
 /// (`Thread.UncaughtExceptionHandler`) cannot be deleted the way a top-level
-/// one can — the outer class's source needs the name — yet apps compile
+/// one can — the outer class's source needs the name — and neither can one
+/// the SDK implements in part: the executors would have to implement the
+/// JDK's whole `ExecutorService` without the narrower one here. Yet apps compile
 /// against the JDK's copy (`javac --release 8` resolves `java.*` from
 /// `ct.sym`) and the runtime serves it as a name-only builtin
 /// (`BUILTIN_CLASS_NAMES` + `BUILTIN_INTERFACE_METHODS` rows in
@@ -207,6 +209,12 @@ fn resolve_active_map_version(pkg_version: &str, shrink_maps_dir: &Path) -> Stri
 /// names either. Original (unshrunk) JVM internal names.
 const COMPILE_ONLY_CLASSES: &[&str] = &[
     "java/lang/Thread$UncaughtExceptionHandler",
+    "java/util/concurrent/Callable",
+    "java/util/concurrent/Executor",
+    "java/util/concurrent/ExecutorService",
+    "java/util/concurrent/Future",
+    "java/util/concurrent/ScheduledExecutorService",
+    "java/util/concurrent/ScheduledFuture",
     "picodroid/R",
     "picodroid/R$attr",
     "picodroid/R$id",
@@ -392,7 +400,7 @@ pub fn embed_framework_classes(out: &Path, root: &Path, excludes: &[String]) {
         {
             panic!(
                 "framework_class_excludes lists {want:?}, which matches no compiled SDK class \
-                 — check the spelling (JVM internal form, e.g. picodroid/json/JSONObject)"
+                 — check the spelling (JVM internal form, e.g. org/json/JSONObject)"
             );
         }
     }

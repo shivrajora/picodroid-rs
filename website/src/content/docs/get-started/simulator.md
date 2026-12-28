@@ -11,7 +11,7 @@ Run any app on the host machine without hardware using the simulator:
 ./scripts/sim.sh --app uart --release
 ```
 
-The simulator builds with `--features sim` and runs natively on the host, with the **real FreeRTOS kernel** compiled in (its POSIX port) — so tasks, `synchronized`, the UI tick and `Thread.start` are the device's scheduler rather than a host-thread model of it. Hardware calls (GPIO, UART, I2C, SPI, ADC, PWM) are stubbed with logged output. File I/O (`picodroid.io`) and `picodroid.content.SharedPreferences` are backed by a host-file LittleFS image so writes persist across sim runs. Networking (`picodroid.net`) is backed by the host network stack. Display apps (e.g. `displaydemo`) open a graphical window with mouse-as-touch input.
+The simulator builds with `--features sim` and runs natively on the host, with the **real FreeRTOS kernel** compiled in (its POSIX port) — so tasks, `synchronized`, the UI tick and `Thread.start` are the device's scheduler rather than a host-thread model of it. Hardware calls (GPIO, UART, I2C, SPI, ADC, PWM) are stubbed with logged output. File I/O (`java.io`) and `picodroid.content.SharedPreferences` are backed by a host-file LittleFS image so writes persist across sim runs. Networking (`picodroid.net`) is backed by the host network stack. Display apps (e.g. `displaydemo`) open a graphical window with mouse-as-touch input.
 
 ## Choosing a board
 
@@ -23,7 +23,7 @@ The simulator simulates a board, `testbench_rp2350` unless `--board` names anoth
 ./scripts/sim.sh --board pico_touch_kit --app tutorial_screens # 320×480, touch, BACK and HOME
 ```
 
-Two things follow from the default board. It has a touch panel and **no buttons**, so there is no BACK key: an app that needs one runs on a board that has it. And it has **no network**: `picodroid.net` needs a WiFi board (`testbench_rp2350w`, `pico_enviro_mon_w`, `pico_display2_w`, `pico_touch_kit`).
+Two things follow from the default board. It has a touch panel and **no buttons**, so there is no BACK key: an app that needs one runs on a board that has it. And it has **no network**: `java.net` needs a WiFi board (`testbench_rp2350w`, `pico_enviro_mon_w`, `pico_display2_w`, `pico_touch_kit`).
 
 ## Running a UI demo
 
@@ -59,7 +59,7 @@ PICODROID_BOOT=launcher ./scripts/sim.sh --app blinky --system-apps   # boot the
 - **GPIO / PWM / ADC / UART** — stubbed; reads return zero, writes log to stdout. Use the sim for app-logic verification, not bus-level work.
 - **Touch** — the sim feeds minifb mouse position through the **same touch driver** that runs on hardware, over a fake bus — `Xpt2046` on the testbenches (so calibration / `swap_xy` behave identically), `Gt911` on `pico_touch_kit` — rather than stubbing it.
 - **Sensors / I2C** — the sim answers I2C sensor reads with a fake BME688 (and synthesizes LTR559 readings) instead of returning zeros, so sensor-driven UI works on the host. The real drivers still run on-device.
-- **Threads** — `Thread.start()` runs, as a real FreeRTOS task, and `Executors.backgroundExecutor()` gets the same worker tasks the simulated board has (four by default; `[background_pool]` in `board.toml`). The difference that remains is **cores**: the simulator's kernel is single-core where the chip has two, so races that need genuine parallelism are still hardware-only. Sleeps quantise to the 1 ms tick, as on device.
+- **Threads** — `Thread.start()` runs, as a real FreeRTOS task, and `AppExecutors.backgroundExecutor()` gets the same worker tasks the simulated board has (four by default; `[background_pool]` in `board.toml`). The difference that remains is **cores**: the simulator's kernel is single-core where the chip has two, so races that need genuine parallelism are still hardware-only. Sleeps quantise to the 1 ms tick, as on device.
 
 ## Threads and the scheduler
 

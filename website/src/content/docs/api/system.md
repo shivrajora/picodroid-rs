@@ -242,22 +242,21 @@ All JVM child threads are pinned to **core 0**, the same core as the `jvm` task.
 
 On hot-swap, any thread blocked inside `SystemClock.sleep()`, `Thread.sleep()`, `join()` or `Object.wait()` is woken immediately so it can see the stop signal and exit cleanly before the new app starts.
 
-For fire-and-forget work, prefer [`Executors.backgroundExecutor()`](#picodroidconcurrentexecutors) over spawning a dedicated `Thread`: the pool amortises stack allocation across jobs and keeps per-task overhead bounded.
+For fire-and-forget work, prefer [`AppExecutors.backgroundExecutor()`](#picodroidconcurrentappexecutors) over spawning a dedicated `Thread`: the pool amortises stack allocation across jobs and keeps per-task overhead bounded.
 
-## `picodroid.concurrent.Executors`
+## `picodroid.concurrent.AppExecutors`
 
-Android-style `java.util.concurrent.Executor` bindings for posting Runnables onto the framework's own threads. Two executors are built in:
+The framework's own threads, as `java.util.concurrent.Executor`s to post Runnables onto. Picodroid's own class: Android has the main thread's as `Context.getMainExecutor()` (here too), and leaves the pool to the app. Two executors are built in:
 
 - **Main-thread executor** — runs Runnables on the JVM task's main loop, interleaved with LVGL ticks on a 16 ms frame budget. Use this to touch widgets or any other state that must only be read/written from the main thread.
 - **Background pool** — a fixed-size FreeRTOS thread pool with its own worker tasks. Use this for short blocking work (I/O, sensor reads, crypto) that you don't want to stall the UI.
 
 ```java
-import picodroid.concurrent.Executor;
-import picodroid.concurrent.Executors;
-import picodroid.util.Log;
+import java.util.concurrent.Executor;
+import picodroid.concurrent.AppExecutors;
 
 Executor main = getMainExecutor();             // Context's, as on Android
-Executor bg   = Executors.backgroundExecutor();
+Executor bg   = AppExecutors.backgroundExecutor();
 
 bg.execute(() -> {
     String result = fetchSomethingSlow();
@@ -266,7 +265,7 @@ bg.execute(() -> {
 ```
 
 An app reaches the main-thread executor the Android way, `Context.getMainExecutor()` or
-`View.post(Runnable)`; `Executors.mainExecutor()` is the same queue, for code with neither a
+`View.post(Runnable)`; `AppExecutors.mainExecutor()` is the same queue, for code with neither a
 `Context` nor a view at hand. The queue and the scheduled executor's table are live before the
 app's first callback, so a post or a schedule made from `Application.onCreate` (a `LiveData.postValue`,
 a `NetworkCallback` registered there) is kept and runs once the first Activity's main loop is
@@ -286,7 +285,12 @@ public interface Executor {
 |---------|---------|
 | `static Executor mainExecutor()` | The UI thread's executor, the one `Context.getMainExecutor()` returns. |
 | `static Executor backgroundExecutor()` | The framework's shared background pool. |
-| `static ScheduledExecutorService mainScheduledExecutor()` | Delayed and periodic tasks on the main thread — [below](#delayed-and-periodic-work-scheduledexecutorservice). Picodroid's own; no Android or JDK counterpart. |
+| `static ScheduledExecutorService mainScheduledExecutor()` | Delayed and periodic tasks on the main thread — [below](#delayed-and-periodic-work-scheduledexecutorservice). |
+
+An app's own pools come from `java.util.concurrent.Executors`:
+
+| Factory | Returns |
+|---------|---------|
 | `static ScheduledExecutorService newSingleThreadScheduledExecutor()` | Delayed and periodic tasks on a thread of its own, as in the JDK — [below](#delayed-and-periodic-work-scheduledexecutorservice). |
 | `static ExecutorService newFixedThreadPool(int nThreads)` | A pool of your own — see [`ExecutorService`](#executorservice-future-and-callable). |
 | `static ExecutorService newSingleThreadExecutor()` | One worker; tasks run strictly in order. |
@@ -296,12 +300,12 @@ public interface Executor {
 There is no `Handler.postDelayed` and no `Timer`. Delayed and periodic work goes through `java.util.concurrent`'s shape instead, on every RP2350 board (the `testbench_rp2040` image leaves the scheduler out with the rest of the executors, `framework_class_excludes`):
 
 ```java
-import picodroid.concurrent.Executors;
-import picodroid.concurrent.ScheduledExecutorService;
-import picodroid.concurrent.ScheduledFuture;
-import picodroid.concurrent.TimeUnit;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+import picodroid.concurrent.AppExecutors;
 
-ScheduledExecutorService scheduler = Executors.mainScheduledExecutor();
+ScheduledExecutorService scheduler = AppExecutors.mainScheduledExecutor();
 
 scheduler.schedule(() -> toast.cancel(), 2, TimeUnit.SECONDS);            // once
 ScheduledFuture<?> clock =
@@ -314,7 +318,7 @@ scheduler.shutdownNow();    // all of them — call it from onDestroy
 
 `schedule` (a `Runnable` or a `Callable<V>`), `scheduleAtFixedRate`, `scheduleWithFixedDelay`, `execute`, `submit`, `shutdown`, `shutdownNow`, `isShutdown`, `isTerminated` and `awaitTermination` carry their JDK signatures and semantics. There are two executors behind the interface, and which thread runs the tasks is the difference:
 
-- `Executors.mainScheduledExecutor()` runs them on the *main thread*. This is the timer for UI work, in place of `Handler.postDelayed`.
+- `AppExecutors.mainScheduledExecutor()` runs them on the *main thread*. This is the timer for UI work, in place of `Handler.postDelayed`.
 - `Executors.newSingleThreadScheduledExecutor()` is the JDK's: a thread of its own (a 16 KiB stack until `shutdown()`), whose tasks may block and must not touch views. Code ported from Android or the JDK that does I/O in a scheduled task behaves here as it did there. Its `shutdownNow()` also interrupts the worker.
 
 The rest of this section is about the main-thread executor. The runtime keeps a table of sixteen deadlines that the 16 ms frame tick checks, and posts each due task to the main queue, so a scheduled task costs one table slot rather than a 16 KiB thread stack, and it may touch widgets directly. The price is the same as a `Handler`'s: a task that blocks stalls the UI while it runs, so hand blocking work to `backgroundExecutor()` from inside the task. Two consequences of the tick-driven design: a task runs within a frame of its due time when the main thread is idle (later if a Runnable ahead of it is slow), and nothing fires while the display is in low-power sleep.
@@ -341,7 +345,7 @@ See [`examples/executordemo/`](https://github.com/shivrajora/picodroid-rs/tree/m
 
 ## The `java.util.concurrent` core set
 
-`picodroid.concurrent` carries the part of `java.util.concurrent` apps reach for first, under the JDK's class names and signatures. It is written in Java over `Thread`, `synchronized` and `wait` / `notify`, with no native code behind it. The exceptions keep their `java.util.concurrent` package so `throws` and `catch` clauses compile unchanged: `ExecutionException`, `CancellationException`, `TimeoutException`, `RejectedExecutionException`.
+The part of `java.util.concurrent` apps reach for first, under its real names: the imports of a ported file compile unchanged. It is written in Java over `Thread`, `synchronized` and `wait` / `notify`, with no native code behind it. (Until v0.39 these classes were in `picodroid.concurrent`; what stays there is `AppExecutors`, the framework's own executors above.) The exceptions: `ExecutionException`, `CancellationException`, `TimeoutException`, `RejectedExecutionException`.
 
 Every RP2350 board has these classes. The `testbench_rp2040` image leaves them out (`framework_class_excludes`) and keeps `Thread`, `Executor` and the two built-in executors.
 
@@ -349,10 +353,10 @@ Every RP2350 board has these classes. The `testbench_rp2040` image leaves them o
 
 ```java
 import java.util.concurrent.ExecutionException;
-import picodroid.concurrent.ExecutorService;
-import picodroid.concurrent.Executors;
-import picodroid.concurrent.Future;
-import picodroid.concurrent.TimeUnit;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 ExecutorService pool = Executors.newFixedThreadPool(2);
 
@@ -391,7 +395,7 @@ Each worker of a pool is a `Thread`, and costs a thread's stack for as long as t
 `AtomicInteger`, `AtomicLong`, `AtomicBoolean` and `AtomicReference<V>`.
 
 ```java
-import picodroid.concurrent.AtomicInteger;
+import java.util.concurrent.atomic.AtomicInteger;
 
 AtomicInteger hits = new AtomicInteger();      // or new AtomicInteger(10)
 int n = hits.incrementAndGet();
@@ -408,7 +412,7 @@ Atomicity comes from `synchronized`: one Java task runs at a time, so a monitor 
 ### `CountDownLatch`
 
 ```java
-import picodroid.concurrent.CountDownLatch;
+import java.util.concurrent.CountDownLatch;
 
 CountDownLatch done = new CountDownLatch(3);
 // each worker, when finished:

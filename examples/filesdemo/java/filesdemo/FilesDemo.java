@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package filesdemo;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import picodroid.app.Application;
-import picodroid.io.File;
-import picodroid.io.FileInputStream;
-import picodroid.io.FileOutputStream;
 import picodroid.util.Log;
 
 /**

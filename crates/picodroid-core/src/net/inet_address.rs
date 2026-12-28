@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! Native implementations for picodroid.net.InetAddress.
+//! Native implementations for java.net.InetAddress.
 
 use alloc::string::String;
 

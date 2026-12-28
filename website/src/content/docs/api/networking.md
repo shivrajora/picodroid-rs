@@ -3,13 +3,13 @@ title: "Networking: TCP, UDP, and HTTP"
 description: "TCP, UDP, and HTTP/1.1 client APIs over the on-board Wi-Fi or simulator loopback."
 ---
 
-`picodroid.net.*` — TCP (`Socket`, `ServerSocket`), UDP (`DatagramSocket`, `DatagramPacket`), a minimal HTTP/1.1 client (`URL`, `HttpURLConnection`) with HTTPS over TLS 1.3 (`picodroid.net.ssl.HttpsURLConnection`), an SNTP client, and Android's `ConnectivityManager` and `WifiManager`, backed by FreeRTOS+TCP on hardware (the Pico 2 W boards, via the cyw43 WiFi chip) and the host network stack under the simulator. IPv4 only. See [Java API overview](/api/) for the full API index.
+`java.net.*` — TCP (`Socket`, `ServerSocket`), UDP (`DatagramSocket`, `DatagramPacket`), a minimal HTTP/1.1 client (`URL`, `HttpURLConnection`) with HTTPS over TLS 1.3 (`javax.net.ssl.HttpsURLConnection`) — and `picodroid.net.*`: Android's `ConnectivityManager` and `WifiManager`, and an SNTP client, backed by FreeRTOS+TCP on hardware (the Pico 2 W boards, via the cyw43 WiFi chip) and the host network stack under the simulator. IPv4 only. See [Java API overview](/api/) for the full API index.
 
-Networking is a board capability, not a Cargo feature — a board opts in by setting `has_network = true` and a `network_type` (one of the known link types — `"cyw43"` today) in its [`board.toml`](/reference/porting-guide/#boardtoml-reference). On boards without a network stack the `picodroid.net.*` classes are registered as stubs: `ConnectivityManager.getActiveNetwork()` returns `null`, and anything that would touch the network throws `UnsupportedOperationException`. Probe with `PackageManager.hasSystemFeature(FEATURE_WIFI)` (or `getActiveNetwork()`) and degrade, rather than assuming a socket will open.
+Networking is a board capability, not a Cargo feature — a board opts in by setting `has_network = true` and a `network_type` (one of the known link types — `"cyw43"` today) in its [`board.toml`](/reference/porting-guide/#boardtoml-reference). On boards without a network stack these classes are registered as stubs: `ConnectivityManager.getActiveNetwork()` returns `null`, and anything that would touch the network throws `UnsupportedOperationException`. Probe with `PackageManager.hasSystemFeature(FEATURE_WIFI)` (or `getActiveNetwork()`) and degrade, rather than assuming a socket will open.
 
 A flash-constrained board may go further and leave the unusable classes out of its firmware entirely — `testbench_rp2040` ships only the framework's internal `NetworkInfo`, not even `ConnectivityManager`, since networking will never be supported there (see `framework_class_excludes` in [limits](/reference/limits/#runtime-limits)). On such a board the missing classes fail to resolve instead of throwing, so the probe-and-degrade path is the portable one.
 
-`InetAddress` represents an address as a packed 32-bit int. Sockets accept the raw int (from `InetAddress.getRawAddress()`) rather than a string, to keep the native API allocation-free. `InetAddress.getByName("host")` resolves a hostname (or parses a dotted-quad literal without touching the network) and throws `java.net.UnknownHostException` on failure.
+The `java.net` classes have the JDK's names and signatures, a subset of them: a member that is not served fails the build ([the contract check](/reference/compatibility-matrix/)) rather than the device. (Until v0.39 they were in `picodroid.net`, with a packed-int `Socket.connect` and `send` / `recv`.) `InetAddress.getByName("host")` resolves a hostname (or parses a dotted-quad literal without touching the network) and throws `java.net.UnknownHostException` on failure.
 
 ## Network status
 
@@ -117,32 +117,31 @@ On a board without WiFi the class is a stub: no networks, nothing saved, every r
 ## TCP client
 
 ```java
-import picodroid.net.Socket;
+import java.net.InetSocketAddress;
+import java.net.Socket;
 
-InetAddress server = InetAddress.getByAddress(192, 168, 1, 10);
-Socket sock = new Socket();
-sock.connect(server.getRawAddress(), 7000);
-sock.setTimeout(5000);                            // 5 s recv timeout (0 = infinite)
+try (Socket sock = new Socket()) {
+    sock.connect(new InetSocketAddress("192.168.1.10", 7000), 5000);   // 5 s to connect
+    sock.setSoTimeout(5000);                      // 5 s per read (0 = infinite)
 
-byte[] msg = "Hello".getBytes();
-sock.send(msg, 0, msg.length);
+    sock.getOutputStream().write("Hello".getBytes());
 
-byte[] buf = new byte[64];
-int n = sock.recv(buf, 0, buf.length);            // -1 = end of stream; errors throw
-sock.close();
+    byte[] buf = new byte[64];
+    int n = sock.getInputStream().read(buf);      // -1 = end of stream; errors throw
+}
 ```
 
-`connect`, `send`, and `recv` throw `IOException` subtypes on failure — see [Error handling](#error-handling).
+`new Socket(host, port)` connects in one step, with no timeout of its own. A `write` returns once every byte is out; a `read` returns what has arrived, at most 256 bytes a call. A socket whose `connect` failed is closed, as in Java. Everything here throws `IOException` subtypes on failure — see [Error handling](#error-handling). There is no `getInetAddress`, `getPort`, `isConnected`, `shutdownOutput`, `setTcpNoDelay` or `setKeepAlive`.
 
 ## TCP server
 
 ```java
-import picodroid.net.ServerSocket;
+import java.net.ServerSocket;
 
 ServerSocket srv = new ServerSocket(8080);      // BindException if the port is taken
 srv.setSoTimeout(5000);                           // optional: accept() throws SocketTimeoutException after 5 s
 Socket client = srv.accept();                     // blocking
-// ... use client.send / client.recv ...
+// ... client.getInputStream() / client.getOutputStream() ...
 client.close();
 srv.close();
 ```
@@ -150,13 +149,13 @@ srv.close();
 ## UDP
 
 ```java
-import picodroid.net.DatagramSocket;
-import picodroid.net.DatagramPacket;
+import java.net.DatagramSocket;
+import java.net.DatagramPacket;
 
 DatagramSocket s = new DatagramSocket();          // any free local port; or new DatagramSocket(9000)
 byte[] data = "ping".getBytes();
 DatagramPacket out = new DatagramPacket(data, data.length,
-                                        InetAddress.getByAddress(192,168,1,10), 9000);
+                                        InetAddress.getByName("192.168.1.10"), 9000);
 s.send(out);
 
 byte[] inBuf = new byte[1500];
@@ -197,12 +196,12 @@ Constraints:
 - Request bodies need a known length: call `setFixedLengthStreamingMode(n)` before `connect()` on any request that writes a body.
 - At most 16 request headers per connection.
 
-The `HTTP_*` status constants (`HTTP_OK`, `HTTP_NOT_FOUND`, `HTTP_INTERNAL_ERROR`, …) match `java.net.HttpURLConnection`. `setRequestMethod` throws `UnsupportedOperationException` for any other method.
+The `HTTP_*` status constants (`HTTP_OK`, `HTTP_NOT_FOUND`, `HTTP_INTERNAL_ERROR`, …) match `java.net.HttpURLConnection`. `setRequestMethod` throws `ProtocolException` for any other method.
 
 ### Timeouts
 
 ```java
-HttpURLConnection c = new URL("http://example.com/api").openConnection();
+HttpURLConnection c = (HttpURLConnection) new URL("http://example.com/api").openConnection();
 c.setConnectTimeout(10000);   // connect() throws SocketTimeoutException past this
 c.setReadTimeout(10000);      // so does each blocking read of the response
 c.connect();
@@ -215,7 +214,7 @@ Both are in milliseconds and both default to 0, which waits forever, so set them
 Set headers before connecting; `setRequestProperty` replaces any previous value for that name, `addRequestProperty` adds another line.
 
 ```java
-HttpURLConnection c = new URL("http://example.com/api").openConnection();
+HttpURLConnection c = (HttpURLConnection) new URL("http://example.com/api").openConnection();
 c.setRequestProperty("Accept", "application/json");
 c.setRequestProperty("Authorization", "Bearer " + token);
 c.connect();
@@ -240,7 +239,7 @@ for (int i = 1; ; i++) {
 }
 ```
 
-When a header repeats, `getHeaderField(String)` returns the last value; the indexed accessors see every line. `getErrorStream()` returns the body stream for a status of 400 or above, and null otherwise. `getContentLength()` is the parsed `Content-Length`, or -1 when the server sent none or the connection is not open.
+When a header repeats, `getHeaderField(String)` returns the last value; the indexed accessors see every line. `getErrorStream()` returns the body stream for a status of 400 or above, and null otherwise. `getContentLength()` is the parsed `Content-Length`, or -1 when the server sent none. The header accessors, `getContentLength()` and `getErrorStream()` declare no exception, as on Android: with no response to read they answer null (or -1).
 
 `getResponseCode()`, `getInputStream()`, `getOutputStream()` and the header accessors connect first when `connect()` has not been called, as on Android.
 
@@ -248,10 +247,10 @@ When a header repeats, `getHeaderField(String)` returns the last value; the inde
 
 ```java
 import java.io.InputStream;
-import picodroid.net.HttpURLConnection;
-import picodroid.net.URL;
+import java.net.HttpURLConnection;
+import java.net.URL;
 
-HttpURLConnection c = new URL("http://example.com/api/time").openConnection();
+HttpURLConnection c = (HttpURLConnection) new URL("http://example.com/api/time").openConnection();
 try {
     c.connect();
     if (c.getResponseCode() == 200) {
@@ -267,23 +266,16 @@ try {
 }
 ```
 
-`HttpURLConnection` implements `AutoCloseable`, so a `try`-with-resources block is equivalent:
-
-```java
-try (HttpURLConnection c = new URL("http://example.com/").openConnection()) {
-    c.connect();
-    // ...
-}
-```
+As on Android, it is not `AutoCloseable`: `disconnect()` in a `finally` frees the connection.
 
 ### POST
 
 ```java
-import picodroid.net.HttpURLConnection;
-import picodroid.net.URL;
+import java.net.HttpURLConnection;
+import java.net.URL;
 
 byte[] body = "hello".getBytes();
-HttpURLConnection c = new URL("http://example.com/ingest").openConnection();
+HttpURLConnection c = (HttpURLConnection) new URL("http://example.com/ingest").openConnection();
 try {
     c.setRequestMethod("POST");
     c.setDoOutput(true);
@@ -306,15 +298,20 @@ try {
 URL u = new URL("http://192.168.1.10:8080/status?id=42");
 u.getProtocol();   // "http"
 u.getHost();       // "192.168.1.10"
-u.getPort();       // 8080 (80 if omitted, 443 for https)
-u.getPath();       // "/status?id=42"  — query string is part of the path
+u.getPort();       // 8080; -1 when the URL names none
+u.getDefaultPort();// 80 (443 for https)
+u.getPath();       // "/status"
+u.getQuery();      // "id=42", null when there is none
+u.getFile();       // "/status?id=42"
 ```
+
+The constructor throws `MalformedURLException` (an `IOException`) for a scheme other than `http` and `https`, a missing host or a bad port.
 
 See [`examples/http_get/`](https://github.com/shivrajora/picodroid-rs/tree/main/examples/http_get) for a full GET + POST worked example.
 
 ## HTTPS
 
-`URL.openConnection()` returns a `picodroid.net.ssl.HttpsURLConnection` (the shape of
+`URL.openConnection()` returns a `javax.net.ssl.HttpsURLConnection` (the shape of
 `javax.net.ssl.HttpsURLConnection`) for an `https` URL, and the usual cast works. Everything
 above applies unchanged; the difference is what `connect()` does on the wire:
 
@@ -341,7 +338,7 @@ names the reason: `wall clock not set`, `not issued by a known root`, `rejected
 
 ```java
 import javax.net.ssl.SSLHandshakeException;
-import picodroid.net.ssl.HttpsURLConnection;
+import javax.net.ssl.HttpsURLConnection;
 
 HttpsURLConnection c = (HttpsURLConnection) new URL("https://api.example.com/v1/x").openConnection();
 c.setConnectTimeout(10000);

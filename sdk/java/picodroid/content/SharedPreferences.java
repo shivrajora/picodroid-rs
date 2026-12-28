@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package picodroid.content;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.zip.CRC32;
-import picodroid.concurrent.Executors;
-import picodroid.io.File;
-import picodroid.io.FileInputStream;
-import picodroid.io.FileOutputStream;
+import picodroid.concurrent.AppExecutors;
 import picodroid.util.Log;
 
 /**
@@ -218,7 +218,7 @@ public final class SharedPreferences {
     // One task per apply and no "scheduled" flag: the pool drops a task when its queue is full,
     // and a flag would then hold every later write back. A task that finds the file current
     // returns at once, which is how several applies become one write.
-    Executors.backgroundExecutor().execute(this::writeBehind);
+    AppExecutors.backgroundExecutor().execute(this::writeBehind);
   }
 
   private boolean writeBlob(byte[] blob) {
@@ -400,16 +400,20 @@ public final class SharedPreferences {
     }
     int len = (int) sz;
     byte[] buf = new byte[len];
-    FileInputStream in = new FileInputStream(f);
     int off = 0;
-    while (off < len) {
-      int n = in.read(buf, off, len - off);
-      if (n <= 0) {
-        break;
+    try {
+      FileInputStream in = new FileInputStream(f);
+      while (off < len) {
+        int n = in.read(buf, off, len - off);
+        if (n <= 0) {
+          break;
+        }
+        off += n;
       }
-      off += n;
+      in.close();
+    } catch (IOException e) {
+      off = -1; // reported below
     }
-    in.close();
     if (off != len) {
       Log.i(TAG, "short read for " + name + "; using defaults");
       return;

@@ -2,18 +2,19 @@
 package qa_thr;
 
 import java.util.ArrayList;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CancellationException;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicInteger;
 import picodroid.app.Application;
-import picodroid.concurrent.AtomicInteger;
-import picodroid.concurrent.Callable;
-import picodroid.concurrent.CountDownLatch;
-import picodroid.concurrent.ExecutorService;
-import picodroid.concurrent.Executors;
-import picodroid.concurrent.Future;
-import picodroid.concurrent.TimeUnit;
+import picodroid.concurrent.AppExecutors;
 import picodroid.os.SystemClock;
 import picodroid.util.Log;
 
@@ -933,7 +934,7 @@ public class QaThr extends Application {
     final String[] names = new String[4];
     for (int i = 0; i < 4; i++) {
       final int k = i;
-      Executors.backgroundExecutor()
+      AppExecutors.backgroundExecutor()
           .execute(
               () -> {
                 names[k] = Thread.currentThread().getName();
@@ -945,11 +946,11 @@ public class QaThr extends Application {
     Log.i(TAG, "background thread name: " + names[0]);
     final CountDownLatch chain = new CountDownLatch(1);
     final int[] hops = new int[1];
-    Executors.backgroundExecutor()
+    AppExecutors.backgroundExecutor()
         .execute(
             () -> {
               hops[0]++;
-              Executors.backgroundExecutor()
+              AppExecutors.backgroundExecutor()
                   .execute(
                       () -> {
                         hops[0]++;
@@ -963,7 +964,7 @@ public class QaThr extends Application {
     final AtomicInteger done = new AtomicInteger();
     int posted = 0;
     for (int i = 0; i < 64; i++) {
-      Executors.backgroundExecutor()
+      AppExecutors.backgroundExecutor()
           .execute(
               () -> {
                 done.incrementAndGet();

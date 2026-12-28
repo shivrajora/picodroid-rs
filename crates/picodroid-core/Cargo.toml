@@ -101,7 +101,7 @@ pd-codec      = { path = "../pd-codec" }
 # Panel, touch and sensor drivers, generic over embedded-hal; re-exported as
 # `picodroid_core::drivers`.
 pd-drivers    = { path = "../pd-drivers" }
-# JSON tree behind picodroid.json (json/mod.rs wraps its pool); unused and
+# JSON tree behind org.json (json/mod.rs wraps its pool); unused and
 # dropped at link time on a board without `has_json`.
 pd-json       = { path = "../pd-json" }
 # micropb over the array heap, behind picodroid.protobuf

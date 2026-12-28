@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package prefsdemo;
 
+import java.io.File;
 import java.io.IOException;
 import java.util.Map;
 import picodroid.app.Application;
 import picodroid.content.SharedPreferences;
-import picodroid.io.File;
 import picodroid.util.Log;
 
 public class PrefsDemo extends Application {

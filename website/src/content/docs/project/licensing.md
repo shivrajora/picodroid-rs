@@ -42,7 +42,7 @@ standard library without becoming GPL themselves. picodroid does **not**
 grant that exception. This is intentional.
 
 In practice this means: if you publish or distribute a `.papk` app that
-links any class from `picodroid.app`, `picodroid.widget`, `picodroid.io`,
+links any class from `picodroid.app`, `picodroid.widget`, `picodroid.content`,
 etc., your app must also be released under GPL-3.0 with full source.
 
 If you need to ship a closed-source app that runs on picodroid, **buy the

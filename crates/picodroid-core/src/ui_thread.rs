@@ -46,7 +46,7 @@ pub fn warn_if_off_ui_thread() -> bool {
     OFF_THREAD_WARNED.store(true, Ordering::Relaxed);
     crate::pd_warn!(
         "View touched off the UI thread (Android: CalledFromWrongThreadException) — \
-         post it through Executors.mainExecutor().execute(Runnable)"
+         post it through AppExecutors.mainExecutor().execute(Runnable)"
     );
     true
 }

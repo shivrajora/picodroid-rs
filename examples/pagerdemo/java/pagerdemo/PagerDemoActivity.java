@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package pagerdemo;
 
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import picodroid.app.Activity;
 import picodroid.app.Fragment;
 import picodroid.app.FragmentManager;
-import picodroid.concurrent.Executors;
-import picodroid.concurrent.ScheduledExecutorService;
-import picodroid.concurrent.TimeUnit;
+import picodroid.concurrent.AppExecutors;
 import picodroid.content.Intent;
 import picodroid.os.Bundle;
 import picodroid.util.Log;
@@ -222,7 +222,7 @@ public class PagerDemoActivity extends Activity {
   }
 
   /** The main-thread deadline table, the SDK's delayed-work shape. */
-  private static final ScheduledExecutorService TIMER = Executors.mainScheduledExecutor();
+  private static final ScheduledExecutorService TIMER = AppExecutors.mainScheduledExecutor();
 
   /** A little later, on the main thread: the pager's own ticks must run first. */
   private static void later(Runnable r) {

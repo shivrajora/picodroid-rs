@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package executordemo;
 
+import java.util.concurrent.Executor;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 import picodroid.app.Activity;
-import picodroid.concurrent.Executor;
-import picodroid.concurrent.Executors;
-import picodroid.concurrent.ScheduledExecutorService;
-import picodroid.concurrent.ScheduledFuture;
-import picodroid.concurrent.TimeUnit;
+import picodroid.concurrent.AppExecutors;
 import picodroid.os.Bundle;
 import picodroid.util.Log;
 import picodroid.widget.LinearLayout;
@@ -25,7 +25,7 @@ import picodroid.widget.TextView;
  * terminated. Each token is checked from the main thread, where the tasks run.
  */
 public class ExecutorDemoActivity extends Activity {
-  private final ScheduledExecutorService scheduler = Executors.mainScheduledExecutor();
+  private final ScheduledExecutorService scheduler = AppExecutors.mainScheduledExecutor();
   private ScheduledFuture<?> rate;
   private int rateRuns;
 
@@ -43,8 +43,8 @@ public class ExecutorDemoActivity extends Activity {
 
     setContentView(root);
 
-    Executor main = Executors.mainExecutor();
-    Executor bg = Executors.backgroundExecutor();
+    Executor main = AppExecutors.mainExecutor();
+    Executor bg = AppExecutors.backgroundExecutor();
 
     main.execute(() -> Log.i("EXEC", "MAIN-1"));
     main.execute(() -> Log.i("EXEC", "MAIN-2"));
@@ -73,7 +73,7 @@ public class ExecutorDemoActivity extends Activity {
     scheduler.shutdown();
     // This runs inside the executor's last task, which counts as live until it returns (as on
     // the JDK), so the terminated check waits one main-queue turn.
-    Executors.mainExecutor()
+    AppExecutors.mainExecutor()
         .execute(
             () ->
                 Log.i(

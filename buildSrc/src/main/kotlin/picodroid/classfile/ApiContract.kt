@@ -167,15 +167,15 @@ object ApiContract {
     }
 
     /**
-     * The `picodroid.json` classes, owned by the top-level `has_json` board.toml
+     * The `org.json` classes, owned by the top-level `has_json` board.toml
      * key: a board that does not set it to `true` drops them from its framework
      * (`build_support/board_cfg.rs`), so an app built for that board must not
      * reference them either.
      */
     private val JSON_CLASSES = setOf(
-        "picodroid/json/JSONObject",
-        "picodroid/json/JSONArray",
-        "picodroid/json/JSONException",
+        "org/json/JSONObject",
+        "org/json/JSONArray",
+        "org/json/JSONException",
     )
 
     /**

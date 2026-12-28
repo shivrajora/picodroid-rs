@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package picoenvmonkt.net
 
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
-import picodroid.concurrent.Executors
-import picodroid.concurrent.TimeUnit
+import picodroid.concurrent.AppExecutors
 import picodroid.content.Context
 import picodroid.content.pm.PackageManager
 import picodroid.lifecycle.LiveData
@@ -53,7 +53,7 @@ private const val HOUSEKEEPING_STALL_MS = 180_000L
  * [ConnectivityManager.NetworkCallback], and once it is first up runs the dashboard HTTP server on
  * ONE background thread (each Java thread costs a 16 KB task stack on device). NTP sync and the
  * weather refresh are posted to the framework's shared background pool
- * (`Executors.backgroundExecutor()`) so a slow fetch never delays a page: the serve loop's 1 s
+ * (`AppExecutors.backgroundExecutor()`) so a slow fetch never delays a page: the serve loop's 1 s
  * accept timeout doubles as the housekeeping tick, and the tick only schedules.
  *
  * Fidelity note: Android would host this in a Service. An app-scoped manager is deliberate here —
@@ -166,7 +166,7 @@ constructor(private val latestReadings: LatestReadings, private val formatter: F
         }
         // Hardware needs ~6 s association + ~4 s DHCP; past 30 s say so, and keep listening —
         // WiFi may come back (AP reboot, creds fixed at reflash).
-        Executors.mainScheduledExecutor()
+        AppExecutors.mainScheduledExecutor()
             .schedule(Runnable { joinTimedOut() }, JOIN_WAIT_LIMIT_MS, TimeUnit.MILLISECONDS)
     }
 
@@ -280,7 +280,7 @@ constructor(private val latestReadings: LatestReadings, private val formatter: F
         }
         housekeepingBusy = true
         housekeepingPostedAtMs = nowMs
-        Executors.backgroundExecutor().execute { runHousekeeping() }
+        AppExecutors.backgroundExecutor().execute { runHousekeeping() }
     }
 
     /**

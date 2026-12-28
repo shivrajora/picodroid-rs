@@ -7,13 +7,13 @@ import claudeusage.data.UsageService;
 import claudeusage.data.UsageSnapshot;
 import claudeusage.hardware.RgbLed;
 import claudeusage.util.TimeFormat;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 import picodroid.app.Activity;
 import picodroid.app.Fragment;
 import picodroid.app.FragmentManager;
-import picodroid.concurrent.Executors;
-import picodroid.concurrent.ScheduledExecutorService;
-import picodroid.concurrent.ScheduledFuture;
-import picodroid.concurrent.TimeUnit;
+import picodroid.concurrent.AppExecutors;
 import picodroid.content.BroadcastReceiver;
 import picodroid.content.Context;
 import picodroid.content.Intent;
@@ -91,7 +91,7 @@ public class MainActivity extends Activity {
       };
 
   /** AUTO's page turns; a task on the main thread, running only while the Activity is started. */
-  private final ScheduledExecutorService timer = Executors.mainScheduledExecutor();
+  private final ScheduledExecutorService timer = AppExecutors.mainScheduledExecutor();
 
   private ScheduledFuture<?> autoTurn;
 

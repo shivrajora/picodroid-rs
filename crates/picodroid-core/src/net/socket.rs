@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! Native implementations for picodroid.net.Socket.
+//! Native implementations for java.net.Socket.
 
 use alloc::format;
 

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! `picodroid/io/*` native methods — File / FileInputStream / FileOutputStream
+//! `java/io/*` native methods — File / FileInputStream / FileOutputStream
 //! over the `HalFs` seam (LittleFS on the device and in the simulator,
 //! `TestHal`'s in-memory map under test), behind the storage sandbox: every
 //! path an app names is mapped under its own directory first
@@ -50,20 +50,20 @@ pub fn dispatch(
     ctx: &mut NativeContext<'_>,
 ) -> Option<Result<Option<Value>, JvmError>> {
     match (key.class, key.method) {
-        (ch::picodroid_io_File, mh::exists) => Some(file_bool(ctx, backend::exists)),
-        (ch::picodroid_io_File, mh::isFile) => Some(file_bool(ctx, backend::is_file)),
-        (ch::picodroid_io_File, mh::isDirectory) => Some(file_bool(ctx, backend::is_dir)),
-        (ch::picodroid_io_File, mh::length) => Some(file_length(ctx)),
-        (ch::picodroid_io_File, mh::createNewFile) => Some(file_create_new(ctx)),
-        (ch::picodroid_io_File, mh::delete) => Some(file_delete(ctx)),
-        (ch::picodroid_io_File, mh::mkdir) => Some(file_mkdir(ctx)),
-        (ch::picodroid_io_File, mh::renameTo) => Some(file_rename_to(ctx)),
-        (ch::picodroid_io_File, mh::list) => Some(file_list(ctx)),
-        (ch::picodroid_io_FileInputStream, mh::read) => Some(fis_read(ctx)),
-        (ch::picodroid_io_FileInputStream, mh::available) => Some(fis_available(ctx)),
-        (ch::picodroid_io_FileOutputStream, mh::initStream) => Some(fos_init_stream(ctx)),
-        (ch::picodroid_io_FileOutputStream, mh::write) => Some(fos_write(ctx)),
-        (ch::picodroid_io_FileOutputStream, mh::flush) => Some(Ok(None)),
+        (ch::java_io_File, mh::exists) => Some(file_bool(ctx, backend::exists)),
+        (ch::java_io_File, mh::isFile) => Some(file_bool(ctx, backend::is_file)),
+        (ch::java_io_File, mh::isDirectory) => Some(file_bool(ctx, backend::is_dir)),
+        (ch::java_io_File, mh::length) => Some(file_length(ctx)),
+        (ch::java_io_File, mh::createNewFile) => Some(file_create_new(ctx)),
+        (ch::java_io_File, mh::delete) => Some(file_delete(ctx)),
+        (ch::java_io_File, mh::mkdir) => Some(file_mkdir(ctx)),
+        (ch::java_io_File, mh::renameTo) => Some(file_rename_to(ctx)),
+        (ch::java_io_File, mh::list) => Some(file_list(ctx)),
+        (ch::java_io_FileInputStream, mh::read) => Some(fis_read(ctx)),
+        (ch::java_io_FileInputStream, mh::available) => Some(fis_available(ctx)),
+        (ch::java_io_FileOutputStream, mh::initStream) => Some(fos_init_stream(ctx)),
+        (ch::java_io_FileOutputStream, mh::write) => Some(fos_write(ctx)),
+        (ch::java_io_FileOutputStream, mh::flush) => Some(Ok(None)),
         _ => None,
     }
 }
@@ -299,8 +299,10 @@ fn fis_available(ctx: &mut NativeContext<'_>) -> Result<Option<Value>, JvmError>
 
 // ── FileOutputStream.initStream(String, boolean) — static ──────────────────
 
-/// Truncates (or, appending, measures) the file; a refused path yields 0
-/// and the first `write` throws.
+/// Creates or truncates the file (appending: creates or measures it) and
+/// returns where writing starts, or -1 when it cannot be opened: a refused
+/// path, a directory, a missing parent, a full volume. The constructor turns
+/// that into `FileNotFoundException`.
 fn fos_init_stream(ctx: &mut NativeContext<'_>) -> Result<Option<Value>, JvmError> {
     let path_idx = as_string_ref(ctx.args.first().ok_or(JvmError::InvalidReference)?)?;
     let path = ctx
@@ -309,18 +311,29 @@ fn fos_init_stream(ctx: &mut NativeContext<'_>) -> Result<Option<Value>, JvmErro
         .ok_or(JvmError::InvalidReference)?;
     let append = as_int(ctx.args.get(1))? != 0;
     let mut buf = [0u8; BUF];
+    const REFUSED: Result<Option<Value>, JvmError> = Ok(Some(Value::Long(-1)));
     let Some(volume) = mapped(path, &mut buf) else {
-        return Ok(Some(Value::Long(0)));
+        return REFUSED;
     };
-    if append {
-        Ok(Some(Value::Long(backend::length(volume))))
-    } else {
-        sandbox::ensure_package_dir();
-        let held = quota::file_bytes(backend::length(volume).max(0) as u64);
-        backend::truncate(volume);
-        let _ = quota::charge(-(held as i64));
-        Ok(Some(Value::Long(0)))
+    if backend::is_dir(volume) {
+        return REFUSED;
     }
+    sandbox::ensure_package_dir();
+    if !backend::is_file(volume) {
+        // As `createNewFile`: an empty write creates it.
+        return match backend::write_at(volume, 0, &[]) {
+            -2 => Err(JvmError::StackOverflow),
+            n if n < 0 => REFUSED,
+            _ => Ok(Some(Value::Long(0))),
+        };
+    }
+    if append {
+        return Ok(Some(Value::Long(backend::length(volume))));
+    }
+    let held = quota::file_bytes(backend::length(volume).max(0) as u64);
+    backend::truncate(volume);
+    let _ = quota::charge(-(held as i64));
+    Ok(Some(Value::Long(0)))
 }
 
 // ── FileOutputStream.write(byte[], int, int) ───────────────────────────────
@@ -541,7 +554,7 @@ mod tests {
         let this = objects.alloc(class).unwrap();
         let p = strings.intern(path.as_bytes()).unwrap();
         objects.set_field(this, fields::fis::PATH, Value::Reference(p));
-        if class != c::picodroid_io_File {
+        if class != c::java_io_File {
             objects.set_field(this, fields::fis::POS, Value::Long(0));
         }
         this
@@ -596,21 +609,21 @@ mod tests {
         let fis = stream_over(
             &mut objects,
             &mut strings,
-            c::picodroid_io_FileInputStream,
+            c::java_io_FileInputStream,
             "/bugbash-f6-in",
             b"hello",
         );
         let fos = stream_over(
             &mut objects,
             &mut strings,
-            c::picodroid_io_FileOutputStream,
+            c::java_io_FileOutputStream,
             "/bugbash-f6-out",
             b"",
         );
         let buf = arrays.alloc(ATYPE_BYTE, 4).unwrap();
         for (class, this, m) in [
-            (c::picodroid_io_FileInputStream, fis, m::read),
-            (c::picodroid_io_FileOutputStream, fos, m::write),
+            (c::java_io_FileInputStream, fis, m::read),
+            (c::java_io_FileOutputStream, fos, m::write),
         ] {
             for (off, len) in [(0, -1), (-1, 2), (3, 2), (0, 5), (i32::MAX, 1)] {
                 let r = call(
@@ -638,7 +651,7 @@ mod tests {
         }
         // A well-formed read still works: 4 bytes of "hello" into the buffer.
         let r = call(
-            c::picodroid_io_FileInputStream,
+            c::java_io_FileInputStream,
             m::read,
             &[
                 Value::ObjectRef(fis),
@@ -654,7 +667,7 @@ mod tests {
         assert_eq!(arrays.load(buf, 0), Some(b'h' as i32));
         // len == 0 reads nothing and returns 0 (InputStream contract).
         let r = call(
-            c::picodroid_io_FileInputStream,
+            c::java_io_FileInputStream,
             m::read,
             &[
                 Value::ObjectRef(fis),
@@ -688,7 +701,7 @@ mod tests {
             let fos = stream_over(
                 &mut objects,
                 &mut strings,
-                c::picodroid_io_FileOutputStream,
+                c::java_io_FileOutputStream,
                 "/qa-chunk-out",
                 b"",
             );
@@ -699,7 +712,7 @@ mod tests {
                 arrays.store(src, i, (i % 251) as i8 as i32).unwrap();
             }
             let r = call(
-                c::picodroid_io_FileOutputStream,
+                c::java_io_FileOutputStream,
                 m::write,
                 &[
                     Value::ObjectRef(fos),
@@ -716,12 +729,12 @@ mod tests {
             let fis = object_over(
                 &mut objects,
                 &mut strings,
-                c::picodroid_io_FileInputStream,
+                c::java_io_FileInputStream,
                 "/qa-chunk-out",
             );
             let dst = arrays.alloc(ATYPE_BYTE, len as u16).unwrap();
             let r = call(
-                c::picodroid_io_FileInputStream,
+                c::java_io_FileInputStream,
                 m::read,
                 &[
                     Value::ObjectRef(fis),
@@ -757,7 +770,7 @@ mod tests {
         let fos = stream_over(
             &mut objects,
             &mut strings,
-            c::picodroid_io_FileOutputStream,
+            c::java_io_FileOutputStream,
             "/qa-chunk-off",
             b"",
         );
@@ -767,7 +780,7 @@ mod tests {
             arrays.store(src, i, (i % 251) as i8 as i32).unwrap();
         }
         let r = call(
-            c::picodroid_io_FileOutputStream,
+            c::java_io_FileOutputStream,
             m::write,
             &[
                 Value::ObjectRef(fos),
@@ -784,12 +797,12 @@ mod tests {
         let fis = object_over(
             &mut objects,
             &mut strings,
-            c::picodroid_io_FileInputStream,
+            c::java_io_FileInputStream,
             "/qa-chunk-off",
         );
         let dst = arrays.alloc(ATYPE_BYTE, len as u16).unwrap();
         let r = call(
-            c::picodroid_io_FileInputStream,
+            c::java_io_FileInputStream,
             m::read,
             &[
                 Value::ObjectRef(fis),
@@ -826,14 +839,14 @@ mod tests {
         let fos = object_over(
             &mut objects,
             &mut strings,
-            c::picodroid_io_FileOutputStream,
+            c::java_io_FileOutputStream,
             "/note",
         );
         let payload = arrays.alloc(ATYPE_BYTE, 2).unwrap();
         arrays.store(payload, 0, b'h' as i32);
         arrays.store(payload, 1, b'i' as i32);
         let r = call(
-            c::picodroid_io_FileOutputStream,
+            c::java_io_FileOutputStream,
             m::write,
             &[
                 Value::ObjectRef(fos),
@@ -850,9 +863,9 @@ mod tests {
         assert!(!backend::exists("/note"));
 
         // File("/note").exists() and length() see it through the mapping.
-        let file = object_over(&mut objects, &mut strings, c::picodroid_io_File, "/note");
+        let file = object_over(&mut objects, &mut strings, c::java_io_File, "/note");
         let exists = call(
-            c::picodroid_io_File,
+            c::java_io_File,
             m::exists,
             &[Value::ObjectRef(file)],
             &mut objects,
@@ -861,7 +874,7 @@ mod tests {
         );
         assert_eq!(exists, Ok(Some(Value::Int(1))));
         let length = call(
-            c::picodroid_io_File,
+            c::java_io_File,
             m::length,
             &[Value::ObjectRef(file)],
             &mut objects,
@@ -871,9 +884,9 @@ mod tests {
         assert_eq!(length, Ok(Some(Value::Long(2))));
 
         // File("/").list() names it.
-        let root = object_over(&mut objects, &mut strings, c::picodroid_io_File, "/");
+        let root = object_over(&mut objects, &mut strings, c::java_io_File, "/");
         let listed = call(
-            c::picodroid_io_File,
+            c::java_io_File,
             m::list,
             &[Value::ObjectRef(root)],
             &mut objects,
@@ -890,9 +903,9 @@ mod tests {
         assert_eq!(strings.resolve(name), Some("note"));
 
         // A climb: false from a predicate, IOException from a write.
-        let climb = object_over(&mut objects, &mut strings, c::picodroid_io_File, "/../x");
+        let climb = object_over(&mut objects, &mut strings, c::java_io_File, "/../x");
         let exists = call(
-            c::picodroid_io_File,
+            c::java_io_File,
             m::exists,
             &[Value::ObjectRef(climb)],
             &mut objects,
@@ -901,7 +914,7 @@ mod tests {
         );
         assert_eq!(exists, Ok(Some(Value::Int(0))));
         let created = call(
-            c::picodroid_io_File,
+            c::java_io_File,
             m::createNewFile,
             &[Value::ObjectRef(climb)],
             &mut objects,

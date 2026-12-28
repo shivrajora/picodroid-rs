@@ -53,12 +53,12 @@ fn worker_body(worker_id: u32) {
         let mut run = crate::jvm_run_lock::Held::acquire();
         let heap = crate::boot::shared_heap(&mut run);
 
-        // Route through the `Executors.dispatchRunnable` bytecode bridge
+        // Route through the `AppExecutors.dispatchRunnable` bytecode bridge
         // (see the matching lifecycle.rs call) so lambda proxies resolve via
         // invokeinterface rather than being dropped on the abstract
         // Runnable.run interface method.
         if let Err(e) = j.invoke_static_with_args(
-            c::picodroid_concurrent_Executors,
+            c::picodroid_concurrent_AppExecutors,
             m::dispatchRunnable,
             &[pico_jvm::types::Value::ObjectRef(obj_ref)],
             heap,

@@ -7,7 +7,7 @@ Picodroid mirrors the Android `Service` shape closely enough that an Android dev
 
 ## `picodroid.app.Service`
 
-A long-running background component with a lifecycle independent of any `Activity`. It extends `Context`, as on Android, so `getSystemService`, `getSharedPreferences`, `startService` and `bindService` are available on `this`; `getApplication()` returns the app's `Application` (`null` when the manifest names none). Its callbacks run on the main thread, as on Android: hand blocking work to a [`Thread`](/api/system/#javalangthread) or an [executor](/api/system/#picodroidconcurrentexecutors). The framework instantiates it, so it needs a public no-arg constructor. Subclass it in your app:
+A long-running background component with a lifecycle independent of any `Activity`. It extends `Context`, as on Android, so `getSystemService`, `getSharedPreferences`, `startService` and `bindService` are available on `this`; `getApplication()` returns the app's `Application` (`null` when the manifest names none). Its callbacks run on the main thread, as on Android: hand blocking work to a [`Thread`](/api/system/#javalangthread) or an [executor](/api/system/#picodroidconcurrentappexecutors). The framework instantiates it, so it needs a public no-arg constructor. Subclass it in your app:
 
 ```java
 package myapp;

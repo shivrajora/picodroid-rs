@@ -1,14 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package netexception;
 
+import java.io.Closeable;
 import java.io.IOException;
 import java.net.ConnectException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.MalformedURLException;
+import java.net.ServerSocket;
+import java.net.Socket;
 import java.net.SocketTimeoutException;
+import java.net.URL;
 import java.net.UnknownHostException;
+import javax.net.ssl.HttpsURLConnection;
 import picodroid.app.Application;
-import picodroid.net.InetAddress;
-import picodroid.net.ServerSocket;
-import picodroid.net.Socket;
 import picodroid.util.Log;
 
 /**
@@ -28,7 +33,8 @@ public class NetException extends Application {
     boolean okRecv = recvTimeout();
     boolean okResolve = resolveLiteral();
     boolean okStreams = streamLoopback();
-    if (okConnect && okAccept && okRecv && okResolve && okStreams) {
+    boolean okUrl = urlParts();
+    if (okConnect && okAccept && okRecv && okResolve && okStreams && okUrl) {
       Log.i(TAG, "ALL PASS");
     } else {
       Log.i(TAG, "FAILURES — see above");
@@ -40,7 +46,7 @@ public class NetException extends Application {
     Socket sock = new Socket();
     try {
       // Port 1 requires privileges to bind — nothing listens there.
-      sock.connect(InetAddress.getByAddress(127, 0, 0, 1).getRawAddress(), 1);
+      sock.connect(new InetSocketAddress("127.0.0.1", 1));
       Log.i(TAG, "FAIL connect-refused: no exception");
       return false;
     } catch (ConnectException e) {
@@ -50,7 +56,17 @@ public class NetException extends Application {
       Log.i(TAG, "FAIL connect-refused: wrong type, message=" + e.getMessage());
       return false;
     } finally {
-      sock.close();
+      closeQuietly(sock);
+    }
+  }
+
+  private static void closeQuietly(Closeable c) {
+    if (c != null) {
+      try {
+        c.close();
+      } catch (IOException e) {
+        // Nothing left to do with it.
+      }
     }
   }
 
@@ -70,14 +86,12 @@ public class NetException extends Application {
       Log.i(TAG, "FAIL accept-timeout: wrong type, message=" + e.getMessage());
       return false;
     } finally {
-      if (server != null) {
-        server.close();
-      }
+      closeQuietly(server);
     }
   }
 
   /**
-   * recv() past setTimeout on an established (self-connected) connection must throw
+   * A read past setSoTimeout on an established (self-connected) connection must throw
    * SocketTimeoutException — never read as end-of-stream. Pins the recv-contract fix: the device
    * HAL's raw encoding has timeout and EOF inverted relative to the host's.
    */
@@ -89,12 +103,12 @@ public class NetException extends Application {
       // Fixed high port: the SDK has no getLocalPort, so an ephemeral
       // listener couldn't be connected back to.
       server = new ServerSocket(38207);
-      client.connect(InetAddress.getByName("127.0.0.1").getRawAddress(), 38207);
+      client.connect(new InetSocketAddress("127.0.0.1", 38207), 2000);
       accepted = server.accept();
-      client.setTimeout(200);
+      client.setSoTimeout(200);
       byte[] buf = new byte[8];
-      int n = client.recv(buf, 0, buf.length);
-      Log.i(TAG, "FAIL recv-timeout: no exception (recv returned " + n + ")");
+      int n = client.getInputStream().read(buf);
+      Log.i(TAG, "FAIL recv-timeout: no exception (read returned " + n + ")");
       return false;
     } catch (SocketTimeoutException e) {
       Log.i(TAG, "PASS recv-timeout: " + e.getMessage());
@@ -103,13 +117,9 @@ public class NetException extends Application {
       Log.i(TAG, "FAIL recv-timeout: wrong type, message=" + e.getMessage());
       return false;
     } finally {
-      if (accepted != null) {
-        accepted.close();
-      }
-      client.close();
-      if (server != null) {
-        server.close();
-      }
+      closeQuietly(accepted);
+      closeQuietly(client);
+      closeQuietly(server);
     }
   }
 
@@ -125,10 +135,10 @@ public class NetException extends Application {
     Socket accepted = null;
     try {
       server = new ServerSocket(38208);
-      client.connect(InetAddress.getByName("127.0.0.1").getRawAddress(), 38208);
+      client.connect(new InetSocketAddress("127.0.0.1", 38208), 2000);
       accepted = server.accept();
-      accepted.setTimeout(2000);
-      client.setTimeout(2000);
+      accepted.setSoTimeout(2000);
+      client.setSoTimeout(2000);
       java.io.PrintWriter out = new java.io.PrintWriter(client.getOutputStream(), true);
       out.println("hello stream");
       StringBuilder big = new StringBuilder();
@@ -160,14 +170,49 @@ public class NetException extends Application {
       Log.i(TAG, "FAIL stream-loopback: " + e.getMessage());
       return false;
     } finally {
-      if (accepted != null) {
-        accepted.close();
-      }
-      client.close();
-      if (server != null) {
-        server.close();
+      closeQuietly(accepted);
+      closeQuietly(client);
+      closeQuietly(server);
+    }
+  }
+
+  /** java.net.URL's accessors, and MalformedURLException for what it refuses. */
+  private boolean urlParts() {
+    boolean ok;
+    try {
+      URL u = new URL("HTTP://host.test/a/b?q=1&r=2#top");
+      ok =
+          u.getProtocol().equals("http")
+              && u.getHost().equals("host.test")
+              && u.getPort() == -1
+              && u.getDefaultPort() == 80
+              && u.getPath().equals("/a/b")
+              && "q=1&r=2".equals(u.getQuery())
+              && u.getFile().equals("/a/b?q=1&r=2")
+              && "top".equals(u.getRef())
+              && u.toString().equals("http://host.test/a/b?q=1&r=2#top");
+      URL bare = new URL("https://host.test:8443");
+      ok =
+          ok
+              && bare.getPort() == 8443
+              && bare.getDefaultPort() == 443
+              && bare.getFile().isEmpty()
+              && bare.getQuery() == null
+              && bare.openConnection() instanceof HttpsURLConnection;
+    } catch (IOException e) {
+      Log.i(TAG, "url-parts threw " + e);
+      ok = false;
+    }
+    for (String bad : new String[] {"no scheme", "ftp://h/", "http:///x", "http://h:9x/"}) {
+      try {
+        Log.i(TAG, "url-parts accepted " + new URL(bad));
+        ok = false;
+      } catch (MalformedURLException e) {
+        // expected
       }
     }
+    Log.i(TAG, (ok ? "PASS" : "FAIL") + " url-parts");
+    return ok;
   }
 
   /** getByName on a dotted-quad literal resolves locally and round-trips. */

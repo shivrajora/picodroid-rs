@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! Stub dispatcher for `picodroid/net/*` native methods on boards that
+//! Stub dispatcher for the `java/net` and `picodroid/net` natives on boards that
 //! lack networking (`has_network` cfg is off). Status queries return
 //! safe defaults (disconnected, 0.0.0.0). Any call that would actually
 //! touch the network throws `UnsupportedOperationException`, which apps
@@ -11,25 +11,25 @@ use pico_jvm::NativeKey;
 use pico_jvm::types::{JvmError, Value};
 use pico_jvm::NativeContext;
 
-/// Every `picodroid/net/*` class, spelled as loaded — a prefix test cannot
+/// Every `java/net` and `picodroid/net` class with natives, spelled as loaded — a prefix test cannot
 /// see through `--shrink`.
 const NET_CLASSES: &[u32] = &[
     ch::picodroid_net_ConnectivityManager,
     ch::picodroid_net_ConnectivityManager_NetworkCallback,
-    ch::picodroid_net_DatagramPacket,
-    ch::picodroid_net_DatagramSocket,
-    ch::picodroid_net_HttpInputStream,
-    ch::picodroid_net_HttpOutputStream,
-    ch::picodroid_net_HttpURLConnection,
-    ch::picodroid_net_InetAddress,
+    ch::java_net_DatagramPacket,
+    ch::java_net_DatagramSocket,
+    ch::java_net_HttpInputStream,
+    ch::java_net_HttpOutputStream,
+    ch::java_net_HttpURLConnection,
+    ch::java_net_InetAddress,
     ch::picodroid_net_Network,
     ch::picodroid_net_NetworkCapabilities,
     ch::picodroid_net_NetworkInfo,
     ch::picodroid_net_NetworkRequest,
     ch::picodroid_net_NetworkRequest_Builder,
-    ch::picodroid_net_ServerSocket,
-    ch::picodroid_net_Socket,
-    ch::picodroid_net_URL,
+    ch::java_net_ServerSocket,
+    ch::java_net_Socket,
+    ch::java_net_URL,
     ch::picodroid_net_wifi_WifiManager,
 ];
 

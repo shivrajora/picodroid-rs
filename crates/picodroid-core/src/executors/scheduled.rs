@@ -6,7 +6,7 @@
 //! delayed task wants the main thread anyway (it exists to touch a widget
 //! later), so the "worker" is this table: the lifecycle loop calls
 //! [`fire_due`] on every `LvglTick`, and each due entry is posted to the
-//! main queue like any `Executors.mainExecutor().execute(...)`. Resolution
+//! main queue like any `AppExecutors.mainExecutor().execute(...)`. Resolution
 //! is therefore the 16 ms frame, and nothing fires while the tick source
 //! is paused for display sleep.
 //!

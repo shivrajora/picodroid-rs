@@ -5,10 +5,10 @@ import claudeusage.data.LinkState;
 import claudeusage.data.UsageData;
 import claudeusage.data.UsageRepository;
 import claudeusage.data.UsageSnapshot;
-import picodroid.concurrent.Executors;
-import picodroid.concurrent.ScheduledExecutorService;
-import picodroid.concurrent.ScheduledFuture;
-import picodroid.concurrent.TimeUnit;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+import picodroid.concurrent.AppExecutors;
 import picodroid.lifecycle.LiveData;
 import picodroid.lifecycle.MediatorLiveData;
 import picodroid.lifecycle.ViewModel;
@@ -31,7 +31,7 @@ public final class UsageViewModel extends ViewModel {
   private static final int TICK_MS = 1000;
 
   private final UsageRepository repository = UsageRepository.getInstance();
-  private final ScheduledExecutorService scheduler = Executors.mainScheduledExecutor();
+  private final ScheduledExecutorService scheduler = AppExecutors.mainScheduledExecutor();
   private final State state = new State();
 
   LiveData<UsageUiState> state() {

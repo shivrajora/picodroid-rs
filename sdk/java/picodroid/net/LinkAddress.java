@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package picodroid.net;
 
+import java.net.InetAddress;
+
 /**
  * Mirrors {@code android.net.LinkAddress}, the address half: one IPv4 address the board holds on
  * its link. No prefix length, flags or scope: the stack does not report them.

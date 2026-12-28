@@ -4,7 +4,12 @@ package askclaude;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import javax.net.ssl.SSLHandshakeException;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 import picodroid.app.Activity;
 import picodroid.content.Context;
 import picodroid.graphics.Color;
@@ -12,11 +17,6 @@ import picodroid.hardware.Sensor;
 import picodroid.hardware.SensorEvent;
 import picodroid.hardware.SensorEventListener;
 import picodroid.hardware.SensorManager;
-import picodroid.json.JSONArray;
-import picodroid.json.JSONException;
-import picodroid.json.JSONObject;
-import picodroid.net.HttpURLConnection;
-import picodroid.net.URL;
 import picodroid.os.Bundle;
 import picodroid.os.SystemClock;
 import picodroid.util.Log;
@@ -212,7 +212,7 @@ public class MainActivity extends Activity implements SensorEventListener {
       body.put("messages", messages);
       byte[] bytes = body.toString().getBytes();
 
-      HttpURLConnection c = new URL(apiUrl()).openConnection();
+      HttpURLConnection c = (HttpURLConnection) new URL(apiUrl()).openConnection();
       try {
         c.setConnectTimeout(TIMEOUT_MS);
         c.setReadTimeout(TIMEOUT_MS);

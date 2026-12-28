@@ -3,8 +3,8 @@ package picodroid.net.wifi;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Executor;
 import picodroid.annotation.Hide;
-import picodroid.concurrent.Executor;
 import picodroid.net.NetworkInfo;
 
 /**
@@ -14,7 +14,7 @@ import picodroid.net.NetworkInfo;
  *
  * <pre>{@code
  * WifiManager wm = (WifiManager) getSystemService(Context.WIFI_SERVICE);
- * wm.registerScanResultsCallback(Executors.mainExecutor(), new WifiManager.ScanResultsCallback() {
+ * wm.registerScanResultsCallback(AppExecutors.mainExecutor(), new WifiManager.ScanResultsCallback() {
  *   @Override public void onScanResultsAvailable() { show(wm.getScanResults()); }
  * });
  * wm.startScan();

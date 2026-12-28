@@ -3,7 +3,7 @@ package picodroid.app;
 
 import java.util.ArrayList;
 import java.util.List;
-import picodroid.concurrent.Executors;
+import picodroid.concurrent.AppExecutors;
 import picodroid.lifecycle.Lifecycle;
 import picodroid.os.Bundle;
 import picodroid.view.View;
@@ -408,7 +408,7 @@ public class FragmentManager {
     mPending.add(t);
     // One post per commit and no "posted" flag: the main queue drops a post when full, and the
     // next commit, lifecycle move or executePendingTransactions() drains in order anyway.
-    Executors.mainExecutor().execute(mDrain);
+    AppExecutors.mainExecutor().execute(mDrain);
     return t.isAddingToBackStack() ? mNextBackStackIndex++ : -1;
   }
 

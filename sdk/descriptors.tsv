@@ -15,11 +15,11 @@ __Collection	()Ljava/util/Collection;
 __Comparator	()Ljava/util/Comparator;
 __Iterator	()Ljava/util/Iterator;
 __Set	()Ljava/util/Set;
-__Executor	()Lpicodroid/concurrent/Executor;
+__Executor	()Ljava/util/concurrent/Executor;
 __Thread	()Ljava/lang/Thread;
 __Intent	()Lpicodroid/content/Intent;
 __Display	()Lpicodroid/graphics/Display;
-__Socket	()Lpicodroid/net/Socket;
+__Socket	()Ljava/net/Socket;
 __PeripheralManager	()Lpicodroid/pio/PeripheralManager;
 __MotionEvent	()Lpicodroid/view/MotionEvent;
 __aObject	()[Ljava/lang/Object;
@@ -108,8 +108,8 @@ Intent_ServiceConnection__V	(Lpicodroid/content/Intent;Lpicodroid/content/Servic
 ServiceConnection__V	(Lpicodroid/content/ServiceConnection;)V
 SensorEventListener__V	(Lpicodroid/hardware/SensorEventListener;)V
 SensorEventListener_Sensor_I__Z	(Lpicodroid/hardware/SensorEventListener;Lpicodroid/hardware/Sensor;I)Z
-File__Z	(Lpicodroid/io/File;)Z
-DatagramPacket__V	(Lpicodroid/net/DatagramPacket;)V
+File__Z	(Ljava/io/File;)Z
+DatagramPacket__V	(Ljava/net/DatagramPacket;)V
 View__V	(Lpicodroid/view/View;)V
 View_I_I_I_I_I_I_I_I__V	(Lpicodroid/view/View;IIIIIIII)V
 Adapter__V	(Lpicodroid/widget/Adapter;)V
@@ -166,3 +166,12 @@ Object__V	(Ljava/lang/Object;)V
 Object_Object__V	(Ljava/lang/Object;Ljava/lang/Object;)V
 Object_Object__Z	(Ljava/lang/Object;Ljava/lang/Object;)Z
 Thread_Throwable__V	(Ljava/lang/Thread;Ljava/lang/Throwable;)V
+Runnable__Future	(Ljava/lang/Runnable;)Ljava/util/concurrent/Future;
+Callable__Future	(Ljava/util/concurrent/Callable;)Ljava/util/concurrent/Future;
+J_TimeUnit__Object	(JLjava/util/concurrent/TimeUnit;)Ljava/lang/Object;
+J_TimeUnit__Z	(JLjava/util/concurrent/TimeUnit;)Z
+TimeUnit__J	(Ljava/util/concurrent/TimeUnit;)J
+Runnable_J_TimeUnit__ScheduledFuture	(Ljava/lang/Runnable;JLjava/util/concurrent/TimeUnit;)Ljava/util/concurrent/ScheduledFuture;
+Callable_J_TimeUnit__ScheduledFuture	(Ljava/util/concurrent/Callable;JLjava/util/concurrent/TimeUnit;)Ljava/util/concurrent/ScheduledFuture;
+Runnable_J_J_TimeUnit__ScheduledFuture	(Ljava/lang/Runnable;JJLjava/util/concurrent/TimeUnit;)Ljava/util/concurrent/ScheduledFuture;
+__List	()Ljava/util/List;

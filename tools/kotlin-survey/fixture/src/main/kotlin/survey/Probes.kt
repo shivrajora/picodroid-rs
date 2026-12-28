@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package survey
 
-import picodroid.concurrent.Executors
+import picodroid.concurrent.AppExecutors
 import picodroid.util.Log
 
 /**
@@ -64,7 +64,7 @@ object Probes {
 
     /** (k) crossinline in an object expression, and plain `() -> Unit` values. */
     inline fun runLater(crossinline f: () -> Unit) {
-        Executors.mainExecutor()
+        AppExecutors.mainExecutor()
             .execute(
                 object : Runnable {
                     override fun run() = f()

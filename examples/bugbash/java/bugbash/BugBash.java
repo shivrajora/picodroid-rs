@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package bugbash;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import picodroid.app.Application;
 import picodroid.content.Context;
 import picodroid.content.SharedPreferences;
-import picodroid.io.FileInputStream;
 import picodroid.os.SystemClock;
 import picodroid.util.Log;
 
@@ -285,20 +288,22 @@ public class BugBash extends Application {
     long dt = SystemClock.elapsedRealtimeNanos() - t0;
     check("F5 sleep(-1) returns at once", dt < 500_000_000L);
     // F6: bad read window throws instead of panicking.
-    boolean threw = false;
+    check("F6 read(len=-1) throws", badWindow(0, -1));
+    check("F6 read(off+len>buf) throws", badWindow(3, 2));
+  }
+
+  private static boolean badWindow(int off, int len) {
     try {
-      new FileInputStream("/bugbash-none").read(new byte[4], 0, -1);
+      new FileOutputStream("/bugbash-f6").close();
+      new FileInputStream("/bugbash-f6").read(new byte[4], off, len);
+      return false;
     } catch (IndexOutOfBoundsException e) {
-      threw = true;
+      return true;
+    } catch (IOException e) {
+      return false;
+    } finally {
+      new File("/bugbash-f6").delete();
     }
-    check("F6 read(len=-1) throws", threw);
-    threw = false;
-    try {
-      new FileInputStream("/bugbash-none").read(new byte[4], 3, 2);
-    } catch (IndexOutOfBoundsException e) {
-      threw = true;
-    }
-    check("F6 read(off+len>buf) throws", threw);
   }
 
   static void prefs(Context ctx) {

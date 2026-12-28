@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package picodroid.net;
 
+import java.io.IOException;
+import java.net.URL;
+import java.net.URLConnection;
+
 /**
  * A network the board is on, mirroring {@code android.net.Network}. picodroid has one link, so
  * there is one of these at a time; {@link ConnectivityManager#getActiveNetwork()} returns it while
@@ -27,7 +31,7 @@ public final class Network {
    * Open a connection over this network: the board's only one, so this is {@code
    * url.openConnection()}.
    */
-  public HttpURLConnection openConnection(URL url) {
+  public URLConnection openConnection(URL url) throws IOException {
     return url.openConnection();
   }
 

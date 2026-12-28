@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package qa_trim;
 
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 import picodroid.app.Activity;
-import picodroid.concurrent.Executors;
-import picodroid.concurrent.ScheduledFuture;
-import picodroid.concurrent.TimeUnit;
+import picodroid.concurrent.AppExecutors;
 import picodroid.content.Intent;
 import picodroid.os.Bundle;
 import picodroid.view.View;
@@ -71,7 +71,7 @@ public class ActFill extends Activity {
     super.onResume();
     if (phase == FILL && task == null) {
       task =
-          Executors.mainScheduledExecutor()
+          AppExecutors.mainScheduledExecutor()
               .scheduleAtFixedRate(this::step, 150, 150, TimeUnit.MILLISECONDS);
       return;
     }

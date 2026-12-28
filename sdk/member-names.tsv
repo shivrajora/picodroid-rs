@@ -643,6 +643,7 @@ F	active
 F	activeCapabilities
 F	activeLongPresses
 F	adapter
+F	addr
 F	address
 F	addresses
 F	alignWithParent
@@ -721,6 +722,7 @@ F	eventTime
 F	executor
 F	extras
 F	failures
+F	file
 F	fillColor
 F	fixedLength
 F	flags
@@ -738,6 +740,8 @@ F	height
 F	heightPixels
 F	hiddenSSID
 F	host
+F	hostName
+F	hostname
 F	hour
 F	i2cId
 F	id
@@ -1071,6 +1075,7 @@ F	rawOffsetMillis
 F	rawX
 F	rawY
 F	readTimeout
+F	ref
 F	refreshListener
 F	repeatCount
 F	request
@@ -1122,6 +1127,7 @@ F	shutdown
 F	size
 F	skipLf
 F	smallestScreenWidthDp
+F	soTimeout
 F	socket
 F	spiId
 F	ssid
@@ -1297,7 +1303,6 @@ M	button
 M	bytesToString
 M	calculateSignalLevel
 M	calibrate
-M	call
 M	cancel
 M	cancel0
 M	cancelArmed
@@ -1632,6 +1637,7 @@ M	getDayOfWeek
 M	getDayOfYear
 M	getDefault
 M	getDefaultColor
+M	getDefaultPort
 M	getDefaultSensor
 M	getDefaultSize
 M	getDefaultUncaughtExceptionHandler
@@ -1653,6 +1659,7 @@ M	getErrorStream
 M	getEventTime
 M	getExtras
 M	getFactory
+M	getFile
 M	getFilesDir
 M	getFirstVisiblePosition
 M	getFlags
@@ -1669,6 +1676,7 @@ M	getHeaderFieldKey
 M	getHeight
 M	getHost
 M	getHostAddress
+M	getHostName
 M	getHour
 M	getID
 M	getId
@@ -1768,11 +1776,13 @@ M	getProgress
 M	getProgressBackgroundTintList
 M	getProgressTintList
 M	getProtocol
+M	getQuery
 M	getRawAddress
 M	getRawOffset
 M	getRawX
 M	getRawY
 M	getReadTimeout
+M	getRef
 M	getRepeatCount
 M	getRequestMethod
 M	getRequestProperty
@@ -1800,6 +1810,7 @@ M	getSerial
 M	getSerializedSize
 M	getSharedPreferences
 M	getSize
+M	getSoTimeout
 M	getStart
 M	getStartAngle
 M	getStartDelay
@@ -1870,6 +1881,7 @@ M	hasFocus
 M	hasLineMode
 M	hasObservers
 M	hasOptionsMenuItems
+M	hasResponse
 M	hasSystemFeature
 M	hasTransport
 M	hasVisibleItems
@@ -1965,6 +1977,7 @@ M	isSupportedBy
 M	isTerminated
 M	isTimeBased
 M	isTracking
+M	isUnresolved
 M	isUserInputEnabled
 M	isVisible
 M	isWifiEnabled
@@ -2242,6 +2255,7 @@ M	nativeSetTextColor
 M	nativeSetTextSize
 M	nativeSetTextarea
 M	nativeSetTimeZone
+M	nativeSetTimeout
 M	nativeSetTint
 M	nativeSetTrackColor
 M	nativeSetTrackCornerRadius
@@ -2432,7 +2446,7 @@ M	optString
 M	pad
 M	params
 M	parse
-M	parseUnsignedInt
+M	parsePort
 M	path
 M	peakMemory
 M	performActivityResult
@@ -2599,6 +2613,7 @@ M	requireView
 M	reset
 M	resetGcStats
 M	resetPeakMemory
+M	resolve
 M	resolvePreviousValid
 M	resolveSize
 M	restat
@@ -2810,7 +2825,6 @@ M	setTextSize
 M	setTheme
 M	setTime
 M	setTimeZone
-M	setTimeout
 M	setTitle
 M	setTitleTextColor
 M	setTo

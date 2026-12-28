@@ -25,7 +25,7 @@ Apps are written in Java, compiled to bytecode, and interpreted by a lightweight
 | Hardware | Raspberry Pi Pico (RP2040, dual Cortex-M0+ @ 125 MHz), Pico 2 (RP2350, dual Cortex-M33 @ 150 MHz) and Pico 2 W (RP2350 + CYW43439 WiFi), on seven boards from a bare testbench to the Enviro+ pack, the Display Pack 2.0 and a 320x480 touch kit |
 | RTOS | FreeRTOS SMP — both cores active (via [freertos-rust](https://github.com/shivrajora/FreeRTOS-rust)) |
 | Runtime | Custom JVM interpreter in Rust (`crates/jvm/`); classes linked at pack time, natives dispatched by name hash, a mark-sweep GC |
-| Java API | Named to mirror `android.*`: `picodroid.app.Activity` / `Service` / `Fragment` with the lifecycle and back stack, `picodroid.lifecycle.ViewModel` / `LiveData`, `picodroid.widget.*` and `picodroid.view.*` (LVGL-backed, with XML layouts, `R`, themes, `Canvas`, `ViewPager2`, dialogs, toasts, the soft keyboard), `picodroid.content` (`Intent`, `SharedPreferences`, `PackageManager`, `ConnectivityManager`), `picodroid.io` and `java.io` (LittleFS files, streams, readers), `picodroid.net` (TCP/UDP, `HttpURLConnection`, HTTPS over TLS 1.3), `picodroid.json` / `picodroid.protobuf`, `picodroid.hardware.SensorManager`, `picodroid.pio` (GPIO, I2C, SPI, UART, PWM, ADC), `picodroid.media`, `java.time`, `java.util.concurrent`, `AlarmManager`, `Settings` |
+| Java API | Named to mirror `android.*`: `picodroid.app.Activity` / `Service` / `Fragment` with the lifecycle and back stack, `picodroid.lifecycle.ViewModel` / `LiveData`, `picodroid.widget.*` and `picodroid.view.*` (LVGL-backed, with XML layouts, `R`, themes, `Canvas`, `ViewPager2`, dialogs, toasts, the soft keyboard), `picodroid.content` (`Intent`, `SharedPreferences`, `PackageManager`, `ConnectivityManager`), `java.io` and `java.io` (LittleFS files, streams, readers), `picodroid.net` (TCP/UDP, `HttpURLConnection`, HTTPS over TLS 1.3), `org.json` / `picodroid.protobuf`, `picodroid.hardware.SensorManager`, `picodroid.pio` (GPIO, I2C, SPI, UART, PWM, ADC), `picodroid.media`, `java.time`, `java.util.concurrent`, `AlarmManager`, `Settings` |
 | Apps | Java or Kotlin, compiled by Gradle into a `.papk`; hot-swapped over USB with `pdb`; several apps per board behind a launcher and a settings app |
 | Logging | [defmt](https://defmt.ferrous-systems.com/) over RTT |
 
@@ -76,7 +76,7 @@ Apps are hot-swapped at runtime with `pdb install`, without reflashing the firmw
 - A Raspberry Pi Pico (RP2040), Pico 2 (RP2350) or Pico 2 W (RP2350 + CYW43439), bare or on one of the supported carriers: the Pimoroni Enviro+ Pack (`pico_enviro_mon`, `_w`), the Pimoroni Display Pack 2.0 (`pico_display2_w`) or the 52Pi 3.5" touch kit on a Pico Plus 2 W (`pico_touch_kit`). The three `testbench_*` boards describe the bench wiring. Every RP2350 board is a multi-app board with the launcher and settings built in; `testbench_rp2040` runs one app.
 - An SWD debug probe: [Raspberry Pi Debug Probe](https://www.raspberrypi.com/products/debug-probe/), Picoprobe, J-Link, or any CMSIS-DAP adapter
 
-On the WiFi boards the `picodroid.net` stack runs over WiFi end-to-end — WPA2/WPA3 join, DHCP, TCP/UDP sockets, HTTP and HTTPS — validated on hardware, and the platform sets the clock from NTP. See [WiFi & networking setup](https://shivrajora.github.io/picodroid-rs/get-started/networking/) for build-time credentials, Settings → Wi-Fi, and the required cyw43 submodule fork; the board table is under [Choosing a board](https://shivrajora.github.io/picodroid-rs/get-started/build/#choosing-a-board).
+On the WiFi boards the network stack runs over WiFi end-to-end — WPA2/WPA3 join, DHCP, TCP/UDP sockets, HTTP and HTTPS — validated on hardware, and the platform sets the clock from NTP. See [WiFi & networking setup](https://shivrajora.github.io/picodroid-rs/get-started/networking/) for build-time credentials, Settings → Wi-Fi, and the required cyw43 submodule fork; the board table is under [Choosing a board](https://shivrajora.github.io/picodroid-rs/get-started/build/#choosing-a-board).
 
 ## Quick Start
 
@@ -148,7 +148,7 @@ picodroid-rs/
 │   ├── pd-install/     # Streaming, CRC-checked installer into a NOR flash region
 │   ├── pd-lvgl-sys/    # no_std LVGL 9.6 bindings plus the C build (lvgl/lv_conf.h)
 │   ├── pd-drivers/     # embedded-hal drivers: ST7789/ST7796, XPT2046/GT911, BME688/LTR559
-│   ├── pd-json/        # Bounded no_std JSON tree behind picodroid.json
+│   ├── pd-json/        # Bounded no_std JSON tree behind org.json
 │   ├── pd-pdb/         # The debug bridge's command loop (PDBP device half), generic over the firmware
 │   ├── pd-protobuf/    # micropb over the JVM array heap, behind picodroid.protobuf
 │   ├── pd-tls/         # TLS 1.3 client pieces behind has_tls

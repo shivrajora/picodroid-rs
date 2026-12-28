@@ -2,9 +2,9 @@
 package picodroid.view;
 
 import java.util.concurrent.RejectedExecutionException;
-import picodroid.concurrent.Executors;
-import picodroid.concurrent.ScheduledFuture;
-import picodroid.concurrent.TimeUnit;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+import picodroid.concurrent.AppExecutors;
 import picodroid.content.Context;
 
 /**
@@ -17,7 +17,7 @@ import picodroid.content.Context;
  * }</pre>
  *
  * <p>or call {@link #onTouchEvent} from a custom view's {@link View#onTouchEvent}. The press timers
- * run on {@link Executors#mainScheduledExecutor()} (there is no {@code Handler} here): {@link
+ * run on {@link AppExecutors#mainScheduledExecutor()} (there is no {@code Handler} here): {@link
  * OnGestureListener#onShowPress} 100 ms after the press and {@link OnGestureListener#onLongPress}
  * at {@link ViewConfiguration#getLongPressTimeout()}, both only while the finger stays in the tap
  * region. When the timer table is full, the touch panel's own long-press event ({@link
@@ -266,7 +266,7 @@ public class GestureDetector {
   private void arm(long delayMs) {
     try {
       mTimer =
-          Executors.mainScheduledExecutor().schedule(mTimerTask, delayMs, TimeUnit.MILLISECONDS);
+          AppExecutors.mainScheduledExecutor().schedule(mTimerTask, delayMs, TimeUnit.MILLISECONDS);
     } catch (RejectedExecutionException e) {
       mTimer = null; // the table is full: the panel's long-press event stands in
     }

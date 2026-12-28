@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! Native implementations for picodroid.net.ServerSocket.
+//! Native implementations for java.net.ServerSocket.
 
 use alloc::format;
 
@@ -74,7 +74,7 @@ pub fn accept_native(
 
     // Allocate a new Socket object and set its handle field.
     let obj_idx = objects
-        .alloc(c::picodroid_net_Socket)
+        .alloc(c::java_net_Socket)
         .ok_or(JvmError::StackOverflow)?;
     objects
         .set_field(obj_idx, fields::socket::HANDLE, Value::Int(client_handle))

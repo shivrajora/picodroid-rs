@@ -3,7 +3,7 @@ title: "WiFi & networking setup"
 description: "Get a Pico 2 W on your WiFi network: the cyw43 submodule, Settings → Wi-Fi or build-time credentials, boot timing, and waiting for the network in your app."
 ---
 
-Networking runs on the boards built around a **Raspberry Pi Pico 2 W** or a Pimoroni Pico Plus 2 W — `testbench_rp2350w`, `pico_enviro_mon_w`, `pico_display2_w` and `pico_touch_kit` — over the module's CYW43439 WiFi chip. Once the board has joined your network, the full [`picodroid.net` API](/api/networking/) — TCP/UDP sockets, `HttpURLConnection` and [HTTPS](#https) — works against real hosts.
+Networking runs on the boards built around a **Raspberry Pi Pico 2 W** or a Pimoroni Pico Plus 2 W — `testbench_rp2350w`, `pico_enviro_mon_w`, `pico_display2_w` and `pico_touch_kit` — over the module's CYW43439 WiFi chip. Once the board has joined your network, the full [`java.net` and `picodroid.net` API](/api/networking/) — TCP/UDP sockets, `HttpURLConnection` and [HTTPS](#https) — works against real hosts.
 
 In the **simulator** the host's network stack stands in for the link, with nothing to configure — but simulate one of those boards (`./scripts/sim.sh --board testbench_rp2350w --app netdemo`): the default `testbench_rp2350` has no network, in the simulator as on the bench. Settings → Wi-Fi still works there, against a canned list of access points (see [the simulator's WiFi](#the-simulators-wifi)).
 

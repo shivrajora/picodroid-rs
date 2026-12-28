@@ -477,7 +477,7 @@ Multiple resources in one `try` close in reverse-declaration order. See [`exampl
 The `java.io` stream hierarchy, as pure-Java classes on every board: `InputStream` and
 `OutputStream` (abstract), `ByteArrayInputStream` / `ByteArrayOutputStream`, `Reader` and
 `Writer` (abstract), `InputStreamReader`, `BufferedReader` with `readLine()`,
-`OutputStreamWriter` and `PrintWriter`. `picodroid.io.FileInputStream` / `FileOutputStream`,
+`OutputStreamWriter` and `PrintWriter`. `java.io.FileInputStream` / `FileOutputStream`,
 `HttpURLConnection.getInputStream()` / `getOutputStream()` and `Socket.getInputStream()` /
 `getOutputStream()` return `java.io` streams, so the Android idioms work as written:
 
@@ -531,7 +531,7 @@ never throws `IOException` — a failed write sets the flag `checkError()` repor
 `testbench_rp2040` the reader and writer classes are dropped from the framework (`InputStream`,
 `OutputStream` and the `ByteArray*` streams stay); `verifyApiContract --board testbench_rp2040`
 rejects an app that uses them there. Not provided:
-`FileReader` / `FileWriter` (wrap `picodroid.io.FileInputStream` in an `InputStreamReader`, or
+`FileReader` / `FileWriter` (wrap `java.io.FileInputStream` in an `InputStreamReader`, or
 `FileOutputStream` in an `OutputStreamWriter`), `DataInputStream`, `BufferedInputStream`,
 `StringReader` / `StringWriter`, and `java.nio.charset`.
 

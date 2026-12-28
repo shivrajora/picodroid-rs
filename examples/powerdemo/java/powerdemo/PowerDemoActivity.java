@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package powerdemo;
 
+import java.util.concurrent.TimeUnit;
 import picodroid.app.Activity;
-import picodroid.concurrent.Executors;
-import picodroid.concurrent.TimeUnit;
+import picodroid.concurrent.AppExecutors;
 import picodroid.content.Context;
 import picodroid.os.Bundle;
 import picodroid.os.PowerManager;
@@ -57,7 +57,7 @@ public class PowerDemoActivity extends Activity {
       // Hold the panel on past that timeout, and say so once it would have dozed.
       root.setKeepScreenOn(true);
       PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
-      Executors.mainScheduledExecutor()
+      AppExecutors.mainScheduledExecutor()
           .schedule(
               () -> {
                 Log.i(TAG, "held interactive=" + pm.isInteractive());

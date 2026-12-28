@@ -2,7 +2,7 @@
 package qa_life;
 
 import picodroid.app.Activity;
-import picodroid.concurrent.Executors;
+import picodroid.concurrent.AppExecutors;
 import picodroid.content.Intent;
 import picodroid.os.Bundle;
 import picodroid.os.SystemClock;
@@ -52,7 +52,7 @@ public class ActD extends Activity {
                 seen = created;
                 SystemClock.sleep(150);
               } while (created != seen);
-              Executors.mainExecutor().execute(() -> top.settled());
+              AppExecutors.mainExecutor().execute(() -> top.settled());
             },
             "qa-life-d-watch")
         .start();

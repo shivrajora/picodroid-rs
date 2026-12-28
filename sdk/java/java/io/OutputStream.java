@@ -3,7 +3,7 @@ package java.io;
 
 /**
  * Mirrors {@code java.io.OutputStream}: the abstract byte sink every picodroid output stream
- * extends ({@code picodroid.io.FileOutputStream}, {@code picodroid.net.HttpOutputStream}, {@code
+ * extends ({@code java.io.FileOutputStream}, {@code java.net.HttpOutputStream}, {@code
  * Socket.getOutputStream()}, {@link ByteArrayOutputStream}). A subclass implements {@link
  * #write(int)} and, for speed, overrides {@link #write(byte[], int, int)}.
  *

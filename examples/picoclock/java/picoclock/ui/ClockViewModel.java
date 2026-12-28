@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package picoclock.ui;
 
-import picodroid.concurrent.Executors;
-import picodroid.concurrent.ScheduledExecutorService;
-import picodroid.concurrent.ScheduledFuture;
-import picodroid.concurrent.TimeUnit;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+import picodroid.concurrent.AppExecutors;
 import picodroid.lifecycle.LiveData;
 import picodroid.lifecycle.ViewModel;
 
@@ -19,7 +19,7 @@ import picodroid.lifecycle.ViewModel;
 public final class ClockViewModel extends ViewModel {
   private static final long TICK_MS = 250;
 
-  private final ScheduledExecutorService scheduler = Executors.mainScheduledExecutor();
+  private final ScheduledExecutorService scheduler = AppExecutors.mainScheduledExecutor();
   private final Now now = new Now();
 
   /** The wall clock, UTC epoch milliseconds, republished every {@link #TICK_MS}. */

@@ -2,7 +2,7 @@
 package picodroid.lifecycle;
 
 import java.util.ArrayList;
-import picodroid.concurrent.Executors;
+import picodroid.concurrent.AppExecutors;
 
 /**
  * A value holder that tells its observers when the value changes, and only while they are on
@@ -152,7 +152,7 @@ public abstract class LiveData<T> {
     }
     // One post per call and no "posted" flag: the main queue drops a post when full, and a flag
     // would then swallow every later value.
-    Executors.mainExecutor().execute(mPostValueRunnable);
+    AppExecutors.mainExecutor().execute(mPostValueRunnable);
   }
 
   @SuppressWarnings("unchecked")

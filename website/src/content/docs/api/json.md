@@ -3,17 +3,17 @@ title: "JSON"
 description: "org.json-compatible JSONObject, JSONArray and JSONException, backed by a native node pool."
 ---
 
-`picodroid.json.*` — `JSONObject`, `JSONArray` and `JSONException` with the method names, signatures and semantics of Android's `org.json` (Android ships the package as `org.json`; the picodroid namespace rule makes it `picodroid.json`). See [Java API overview](/api/) for the full API index.
+`org.json.*` — `JSONObject`, `JSONArray` and `JSONException` with the method names, signatures and semantics of Android's `org.json`. See [Java API overview](/api/) for the full API index.
 
-JSON is a board capability, like networking: a board opts in with `has_json = true` in its [`board.toml`](/reference/porting-guide/#boardtoml-reference). Every RP2350 board ships it. `testbench_rp2040` leaves it off, which drops the three classes from that board's embedded SDK and compiles the native parser out, so the board pays nothing for it — and an app that references `picodroid.json` fails that board's `verifyApiContract` at build time (`EXCLUDED ON BOARD testbench_rp2040`) rather than on the device.
+JSON is a board capability, like networking: a board opts in with `has_json = true` in its [`board.toml`](/reference/porting-guide/#boardtoml-reference). Every RP2350 board ships it. `testbench_rp2040` leaves it off, which drops the three classes from that board's embedded SDK and compiles the native parser out, so the board pays nothing for it — and an app that references `org.json` fails that board's `verifyApiContract` at build time (`EXCLUDED ON BOARD testbench_rp2040`) rather than on the device.
 
 ## Quick example
 
 The `picoenvmon` example fetches the current weather from open-meteo and reads two fields:
 
 ```java
-import picodroid.json.JSONException;
-import picodroid.json.JSONObject;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 String body = "{\"current\":{\"temperature_2m\":17.3,\"weather_code\":3}}";
 try {

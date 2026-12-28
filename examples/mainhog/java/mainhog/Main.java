@@ -2,7 +2,7 @@
 package mainhog;
 
 import picodroid.app.Activity;
-import picodroid.concurrent.Executors;
+import picodroid.concurrent.AppExecutors;
 import picodroid.os.Bundle;
 import picodroid.os.SystemClock;
 import picodroid.util.Log;
@@ -53,7 +53,7 @@ public class Main extends Activity {
     Log.i(TAG, "start");
     new Thread(Main::child, "mainhog-child").start();
     hogUntil = SystemClock.elapsedRealtime() + HOG_MS;
-    Executors.mainExecutor().execute(Main::hog);
+    AppExecutors.mainExecutor().execute(Main::hog);
   }
 
   /** Counts sleeps through the hog, then through an equally long idle window, then reports. */
@@ -88,7 +88,7 @@ public class Main extends Activity {
   static void hog() {
     hops = hops + 1;
     if (SystemClock.elapsedRealtime() < hogUntil) {
-      Executors.mainExecutor().execute(Main::hog);
+      AppExecutors.mainExecutor().execute(Main::hog);
       return;
     }
     hogTicks = childTicks;

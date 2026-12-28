@@ -143,7 +143,7 @@ mod test_platform;
 #[path = "native_handler/state.rs"]
 #[allow(dead_code)]
 mod native_handler_state_tests;
-// picodroid/io natives over `TestHal`'s in-memory map (bounds checks — the
+// java/io natives over `TestHal`'s in-memory map (bounds checks — the
 // negative-length read panic, bugbash F6 — and the storage sandbox).
 #[cfg(test)]
 #[path = "native_handler/io/mod.rs"]
@@ -192,14 +192,14 @@ mod native_alloc_scan_tests;
 #[cfg(test)]
 #[path = "native_handler/member_names.rs"]
 mod native_member_names_tests;
-// The picodroid.graphics and picodroid.net field-slot tables, so
+// The picodroid.graphics and java.net field-slot tables, so
 // `native_field_tables_tests` can check them against the class files
 // (`graphics::fields` and `net` are `cfg(not(test))`).
 #[cfg(test)]
 #[path = "graphics/fields.rs"]
 #[allow(dead_code)]
 mod graphics_fields_tests;
-// The picodroid.net field-slot table, so `native_field_tables_tests` can
+// The java.net field-slot table, so `native_field_tables_tests` can
 // check it against the class files (`net` itself is `cfg(not(test))`).
 #[cfg(test)]
 #[path = "net/fields.rs"]

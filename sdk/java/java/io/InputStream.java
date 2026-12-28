@@ -3,7 +3,7 @@ package java.io;
 
 /**
  * Mirrors {@code java.io.InputStream}: the abstract byte source every picodroid input stream
- * extends ({@code picodroid.io.FileInputStream}, {@code picodroid.net.HttpInputStream}, {@code
+ * extends ({@code java.io.FileInputStream}, {@code java.net.HttpInputStream}, {@code
  * Socket.getInputStream()}, {@link ByteArrayInputStream}). A subclass implements {@link #read()}
  * and, for speed, overrides {@link #read(byte[], int, int)}; the base class supplies the rest of
  * the JDK surface on top of those two.

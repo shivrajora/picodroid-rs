@@ -3,12 +3,12 @@ package https_get;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import javax.net.ssl.SSLHandshakeException;
 import picodroid.app.Application;
 import picodroid.content.Context;
 import picodroid.net.ConnectivityManager;
-import picodroid.net.HttpURLConnection;
-import picodroid.net.URL;
 import picodroid.os.SystemClock;
 import picodroid.util.Log;
 
@@ -67,11 +67,12 @@ public class HttpsGet extends Application {
 
   private void get(String url, String label) {
     Log.i(TAG, "GET " + url + " (" + label + ")");
-    HttpURLConnection c = new URL(url).openConnection();
-    c.setConnectTimeout(10000);
-    c.setReadTimeout(10000);
+    HttpURLConnection c = null;
     long t0 = SystemClock.elapsedRealtime();
     try {
+      c = (HttpURLConnection) new URL(url).openConnection();
+      c.setConnectTimeout(10000);
+      c.setReadTimeout(10000);
       c.connect();
       long handshake = SystemClock.elapsedRealtime() - t0;
       int code = c.getResponseCode();
@@ -89,7 +90,9 @@ public class HttpsGet extends Application {
     } catch (IOException e) {
       Log.i(TAG, "  " + label + " failed: " + e.getMessage());
     } finally {
-      c.disconnect();
+      if (c != null) {
+        c.disconnect();
+      }
     }
   }
 }

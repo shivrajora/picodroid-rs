@@ -91,6 +91,52 @@ java/io/ByteArrayOutputStream	write	([BII)V
 java/io/ByteArrayOutputStream	writeTo	(Ljava/io/OutputStream;)V
 java/io/Closeable
 java/io/Closeable	close	()V
+java/io/File
+java/io/File	<init>	(Ljava/io/File;Ljava/lang/String;)V
+java/io/File	<init>	(Ljava/lang/String;)V
+java/io/File	<init>	(Ljava/lang/String;Ljava/lang/String;)V
+java/io/File	createNewFile	()Z
+java/io/File	delete	()Z
+java/io/File	exists	()Z
+java/io/File	getAbsolutePath	()Ljava/lang/String;
+java/io/File	getName	()Ljava/lang/String;
+java/io/File	getParent	()Ljava/lang/String;
+java/io/File	getParentFile	()Ljava/io/File;
+java/io/File	getPath	()Ljava/lang/String;
+java/io/File	isDirectory	()Z
+java/io/File	isFile	()Z
+java/io/File	length	()J
+java/io/File	list	()[Ljava/lang/String;
+java/io/File	listFiles	()[Ljava/io/File;
+java/io/File	mkdir	()Z
+java/io/File	mkdirs	()Z
+java/io/File	path	Ljava/lang/String;
+java/io/File	renameTo	(Ljava/io/File;)Z
+java/io/File	toString	()Ljava/lang/String;
+java/io/FileInputStream
+java/io/FileInputStream	<init>	(Ljava/io/File;)V
+java/io/FileInputStream	<init>	(Ljava/lang/String;)V
+java/io/FileInputStream	available	()I
+java/io/FileInputStream	close	()V
+java/io/FileInputStream	path	Ljava/lang/String;
+java/io/FileInputStream	pos	J
+java/io/FileInputStream	read	()I
+java/io/FileInputStream	read	([B)I
+java/io/FileInputStream	read	([BII)I
+java/io/FileNotFoundException
+java/io/FileOutputStream
+java/io/FileOutputStream	<init>	(Ljava/io/File;)V
+java/io/FileOutputStream	<init>	(Ljava/io/File;Z)V
+java/io/FileOutputStream	<init>	(Ljava/lang/String;)V
+java/io/FileOutputStream	<init>	(Ljava/lang/String;Z)V
+java/io/FileOutputStream	close	()V
+java/io/FileOutputStream	flush	()V
+java/io/FileOutputStream	initStream	(Ljava/lang/String;Z)J
+java/io/FileOutputStream	path	Ljava/lang/String;
+java/io/FileOutputStream	pos	J
+java/io/FileOutputStream	write	(I)V
+java/io/FileOutputStream	write	([B)V
+java/io/FileOutputStream	write	([BII)V
 java/io/IOException
 java/io/InputStream
 java/io/InputStream	<init>	()V
@@ -604,10 +650,199 @@ java/lang/Throwable	getSuppressed
 java/lang/UnsupportedOperationException
 java/net/BindException
 java/net/ConnectException
+java/net/DatagramPacket
+java/net/DatagramPacket	<init>	([BI)V
+java/net/DatagramPacket	<init>	([BII)V
+java/net/DatagramPacket	<init>	([BIILjava/net/InetAddress;I)V
+java/net/DatagramPacket	<init>	([BILjava/net/InetAddress;I)V
+java/net/DatagramPacket	address	I
+java/net/DatagramPacket	bufLength	I
+java/net/DatagramPacket	bufferLength	()I
+java/net/DatagramPacket	data	[B
+java/net/DatagramPacket	getAddress	()Ljava/net/InetAddress;
+java/net/DatagramPacket	getData	()[B
+java/net/DatagramPacket	getLength	()I
+java/net/DatagramPacket	getOffset	()I
+java/net/DatagramPacket	getPort	()I
+java/net/DatagramPacket	length	I
+java/net/DatagramPacket	offset	I
+java/net/DatagramPacket	port	I
+java/net/DatagramPacket	setAddress	(Ljava/net/InetAddress;)V
+java/net/DatagramPacket	setData	([B)V
+java/net/DatagramPacket	setData	([BII)V
+java/net/DatagramPacket	setLength	(I)V
+java/net/DatagramPacket	setPort	(I)V
+java/net/DatagramSocket
+java/net/DatagramSocket	<init>	()V
+java/net/DatagramSocket	<init>	(I)V
+java/net/DatagramSocket	broadcast	Z
+java/net/DatagramSocket	close	()V
+java/net/DatagramSocket	getBroadcast	()Z
+java/net/DatagramSocket	handle	I
+java/net/DatagramSocket	nativeCreate	(I)I
+java/net/DatagramSocket	receive	(Ljava/net/DatagramPacket;)V
+java/net/DatagramSocket	send	(Ljava/net/DatagramPacket;)V
+java/net/DatagramSocket	setBroadcast	(Z)V
+java/net/DatagramSocket	setSoTimeout	(I)V
+java/net/HttpInputStream
+java/net/HttpInputStream	<init>	(I)V
+java/net/HttpInputStream	close	()V
+java/net/HttpInputStream	handle	I
+java/net/HttpInputStream	read	()I
+java/net/HttpInputStream	read	([B)I
+java/net/HttpInputStream	read	([BII)I
+java/net/HttpOutputStream
+java/net/HttpOutputStream	<init>	(I)V
+java/net/HttpOutputStream	close	()V
+java/net/HttpOutputStream	handle	I
+java/net/HttpOutputStream	write	(I)V
+java/net/HttpOutputStream	write	([B)V
+java/net/HttpOutputStream	write	([BII)V
+java/net/HttpURLConnection
+java/net/HttpURLConnection	<init>	(Ljava/net/URL;)V
+java/net/HttpURLConnection	HTTP_ACCEPTED	I
+java/net/HttpURLConnection	HTTP_BAD_REQUEST	I
+java/net/HttpURLConnection	HTTP_CREATED	I
+java/net/HttpURLConnection	HTTP_FORBIDDEN	I
+java/net/HttpURLConnection	HTTP_INTERNAL_ERROR	I
+java/net/HttpURLConnection	HTTP_MOVED_PERM	I
+java/net/HttpURLConnection	HTTP_MOVED_TEMP	I
+java/net/HttpURLConnection	HTTP_NOT_FOUND	I
+java/net/HttpURLConnection	HTTP_NOT_MODIFIED	I
+java/net/HttpURLConnection	HTTP_NO_CONTENT	I
+java/net/HttpURLConnection	HTTP_OK	I
+java/net/HttpURLConnection	HTTP_UNAUTHORIZED	I
+java/net/HttpURLConnection	HTTP_UNAVAILABLE	I
+java/net/HttpURLConnection	MAX_REQUEST_HEADERS	I
+java/net/HttpURLConnection	addRequestProperty	(Ljava/lang/String;Ljava/lang/String;)V
+java/net/HttpURLConnection	connect	()V
+java/net/HttpURLConnection	connectTimeout	I
+java/net/HttpURLConnection	disconnect	()V
+java/net/HttpURLConnection	doOutput	Z
+java/net/HttpURLConnection	fixedLength	I
+java/net/HttpURLConnection	getConnectTimeout	()I
+java/net/HttpURLConnection	getContentLength	()I
+java/net/HttpURLConnection	getErrorStream	()Ljava/io/InputStream;
+java/net/HttpURLConnection	getHeaderField	(I)Ljava/lang/String;
+java/net/HttpURLConnection	getHeaderField	(Ljava/lang/String;)Ljava/lang/String;
+java/net/HttpURLConnection	getHeaderFieldKey	(I)Ljava/lang/String;
+java/net/HttpURLConnection	getInputStream	()Ljava/io/InputStream;
+java/net/HttpURLConnection	getOutputStream	()Ljava/io/OutputStream;
+java/net/HttpURLConnection	getReadTimeout	()I
+java/net/HttpURLConnection	getRequestMethod	()Ljava/lang/String;
+java/net/HttpURLConnection	getRequestProperty	(Ljava/lang/String;)Ljava/lang/String;
+java/net/HttpURLConnection	getResponseCode	()I
+java/net/HttpURLConnection	getResponseMessage	()Ljava/lang/String;
+java/net/HttpURLConnection	handle	I
+java/net/HttpURLConnection	headerCount	I
+java/net/HttpURLConnection	headerNames	[Ljava/lang/String;
+java/net/HttpURLConnection	headerValues	[Ljava/lang/String;
+java/net/HttpURLConnection	method	Ljava/lang/String;
+java/net/HttpURLConnection	nativeConnect	(Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;IIILjava/lang/String;Z)I
+java/net/HttpURLConnection	nativeContentLength	(I)I
+java/net/HttpURLConnection	nativeDisconnect	(I)V
+java/net/HttpURLConnection	nativeHeaderField	(ILjava/lang/String;)Ljava/lang/String;
+java/net/HttpURLConnection	nativeHeaderFieldAt	(IIZ)Ljava/lang/String;
+java/net/HttpURLConnection	nativeReadResponseCode	(I)I
+java/net/HttpURLConnection	nativeResponseMessage	(I)Ljava/lang/String;
+java/net/HttpURLConnection	readTimeout	I
+java/net/HttpURLConnection	setConnectTimeout	(I)V
+java/net/HttpURLConnection	setDoOutput	(Z)V
+java/net/HttpURLConnection	setFixedLengthStreamingMode	(I)V
+java/net/HttpURLConnection	setReadTimeout	(I)V
+java/net/HttpURLConnection	setRequestMethod	(Ljava/lang/String;)V
+java/net/HttpURLConnection	setRequestProperty	(Ljava/lang/String;Ljava/lang/String;)V
+java/net/InetAddress
+java/net/InetAddress	<init>	(I)V
+java/net/InetAddress	address	I
+java/net/InetAddress	equals	(Ljava/lang/Object;)Z
+java/net/InetAddress	getAddress	()[B
+java/net/InetAddress	getByAddress	([B)Ljava/net/InetAddress;
+java/net/InetAddress	getByName	(Ljava/lang/String;)Ljava/net/InetAddress;
+java/net/InetAddress	getHostAddress	()Ljava/lang/String;
+java/net/InetAddress	getHostName	()Ljava/lang/String;
+java/net/InetAddress	getRawAddress	()I
+java/net/InetAddress	hashCode	()I
+java/net/InetAddress	hostName	Ljava/lang/String;
+java/net/InetAddress	nativeResolve	(Ljava/lang/String;)I
+java/net/InetAddress	toString	()Ljava/lang/String;
+java/net/InetSocketAddress
+java/net/InetSocketAddress	<init>	(Ljava/lang/String;I)V
+java/net/InetSocketAddress	<init>	(Ljava/net/InetAddress;I)V
+java/net/InetSocketAddress	addr	Ljava/net/InetAddress;
+java/net/InetSocketAddress	getAddress	()Ljava/net/InetAddress;
+java/net/InetSocketAddress	getHostName	()Ljava/lang/String;
+java/net/InetSocketAddress	getPort	()I
+java/net/InetSocketAddress	hostname	Ljava/lang/String;
+java/net/InetSocketAddress	isUnresolved	()Z
+java/net/InetSocketAddress	port	I
+java/net/InetSocketAddress	toString	()Ljava/lang/String;
+java/net/MalformedURLException
 java/net/NoRouteToHostException
 java/net/ProtocolException
+java/net/ServerSocket
+java/net/ServerSocket	<init>	(I)V
+java/net/ServerSocket	accept	()Ljava/net/Socket;
+java/net/ServerSocket	close	()V
+java/net/ServerSocket	handle	I
+java/net/ServerSocket	nativeListen	(I)I
+java/net/ServerSocket	setSoTimeout	(I)V
+java/net/Socket
+java/net/Socket	<init>	()V
+java/net/Socket	<init>	(Ljava/lang/String;I)V
+java/net/Socket	<init>	(Ljava/net/InetAddress;I)V
+java/net/Socket	close	()V
+java/net/Socket	connect	(Ljava/net/SocketAddress;)V
+java/net/Socket	connect	(Ljava/net/SocketAddress;I)V
+java/net/Socket	getInputStream	()Ljava/io/InputStream;
+java/net/Socket	getOutputStream	()Ljava/io/OutputStream;
+java/net/Socket	getSoTimeout	()I
+java/net/Socket	handle	I
+java/net/Socket	nativeConnect	(II)V
+java/net/Socket	nativeCreate	()I
+java/net/Socket	nativeSetTimeout	(I)V
+java/net/Socket	recv	([BII)I
+java/net/Socket	send	([BII)I
+java/net/Socket	setSoTimeout	(I)V
+java/net/Socket	soTimeout	I
+java/net/SocketAddress
+java/net/SocketAddress	<init>	()V
 java/net/SocketException
+java/net/SocketInputStream
+java/net/SocketInputStream	<init>	(Ljava/net/Socket;)V
+java/net/SocketInputStream	close	()V
+java/net/SocketInputStream	read	()I
+java/net/SocketInputStream	read	([BII)I
+java/net/SocketInputStream	socket	Ljava/net/Socket;
+java/net/SocketOutputStream
+java/net/SocketOutputStream	<init>	(Ljava/net/Socket;)V
+java/net/SocketOutputStream	close	()V
+java/net/SocketOutputStream	socket	Ljava/net/Socket;
+java/net/SocketOutputStream	write	(I)V
+java/net/SocketOutputStream	write	([BII)V
 java/net/SocketTimeoutException
+java/net/URL
+java/net/URL	<init>	(Ljava/lang/String;)V
+java/net/URL	file	Ljava/lang/String;
+java/net/URL	getDefaultPort	()I
+java/net/URL	getFile	()Ljava/lang/String;
+java/net/URL	getHost	()Ljava/lang/String;
+java/net/URL	getPath	()Ljava/lang/String;
+java/net/URL	getPort	()I
+java/net/URL	getProtocol	()Ljava/lang/String;
+java/net/URL	getQuery	()Ljava/lang/String;
+java/net/URL	getRef	()Ljava/lang/String;
+java/net/URL	host	Ljava/lang/String;
+java/net/URL	openConnection	()Ljava/net/URLConnection;
+java/net/URL	port	I
+java/net/URL	protocol	Ljava/lang/String;
+java/net/URL	ref	Ljava/lang/String;
+java/net/URL	toString	()Ljava/lang/String;
+java/net/URLConnection
+java/net/URLConnection	<init>	(Ljava/net/URL;)V
+java/net/URLConnection	connect	()V
+java/net/URLConnection	getURL	()Ljava/net/URL;
+java/net/URLConnection	url	Ljava/net/URL;
 java/net/UnknownHostException
 java/time/DateTimeException
 java/time/DateTimeException	<init>	(Ljava/lang/String;)V
@@ -1302,10 +1537,188 @@ java/util/UnknownFormatConversionException	addSuppressed
 java/util/UnknownFormatConversionException	getCause	
 java/util/UnknownFormatConversionException	getMessage	
 java/util/UnknownFormatConversionException	getSuppressed	
+java/util/concurrent/Callable
+java/util/concurrent/Callable	call	()Ljava/lang/Object;
 java/util/concurrent/CancellationException
+java/util/concurrent/CountDownLatch
+java/util/concurrent/CountDownLatch	<init>	(I)V
+java/util/concurrent/CountDownLatch	await	()V
+java/util/concurrent/CountDownLatch	await	(JLjava/util/concurrent/TimeUnit;)Z
+java/util/concurrent/CountDownLatch	count	I
+java/util/concurrent/CountDownLatch	countDown	()V
+java/util/concurrent/CountDownLatch	getCount	()J
+java/util/concurrent/CountDownLatch	toString	()Ljava/lang/String;
 java/util/concurrent/ExecutionException
+java/util/concurrent/Executor
+java/util/concurrent/Executor	execute	(Ljava/lang/Runnable;)V
+java/util/concurrent/ExecutorService
+java/util/concurrent/ExecutorService	awaitTermination	(JLjava/util/concurrent/TimeUnit;)Z
+java/util/concurrent/ExecutorService	isShutdown	()Z
+java/util/concurrent/ExecutorService	isTerminated	()Z
+java/util/concurrent/ExecutorService	shutdown	()V
+java/util/concurrent/ExecutorService	shutdownNow	()Ljava/util/List;
+java/util/concurrent/ExecutorService	submit	(Ljava/lang/Runnable;)Ljava/util/concurrent/Future;
+java/util/concurrent/ExecutorService	submit	(Ljava/util/concurrent/Callable;)Ljava/util/concurrent/Future;
+java/util/concurrent/Executors
+java/util/concurrent/Executors	newFixedThreadPool	(I)Ljava/util/concurrent/ExecutorService;
+java/util/concurrent/Executors	newSingleThreadExecutor	()Ljava/util/concurrent/ExecutorService;
+java/util/concurrent/Executors	newSingleThreadScheduledExecutor	()Ljava/util/concurrent/ScheduledExecutorService;
+java/util/concurrent/Future
+java/util/concurrent/Future	cancel	(Z)Z
+java/util/concurrent/Future	get	()Ljava/lang/Object;
+java/util/concurrent/Future	get	(JLjava/util/concurrent/TimeUnit;)Ljava/lang/Object;
+java/util/concurrent/Future	isCancelled	()Z
+java/util/concurrent/Future	isDone	()Z
+java/util/concurrent/FutureTask
+java/util/concurrent/FutureTask	<init>	(Ljava/lang/Runnable;Ljava/lang/Object;)V
+java/util/concurrent/FutureTask	<init>	(Ljava/util/concurrent/Callable;)V
+java/util/concurrent/FutureTask	CANCELLED	I
+java/util/concurrent/FutureTask	DONE	I
+java/util/concurrent/FutureTask	NEW	I
+java/util/concurrent/FutureTask	RUNNING	I
+java/util/concurrent/FutureTask	callable	Ljava/util/concurrent/Callable;
+java/util/concurrent/FutureTask	cancel	(Z)Z
+java/util/concurrent/FutureTask	done	()V
+java/util/concurrent/FutureTask	error	Ljava/lang/Throwable;
+java/util/concurrent/FutureTask	get	()Ljava/lang/Object;
+java/util/concurrent/FutureTask	get	(JLjava/util/concurrent/TimeUnit;)Ljava/lang/Object;
+java/util/concurrent/FutureTask	isCancelled	()Z
+java/util/concurrent/FutureTask	isDone	()Z
+java/util/concurrent/FutureTask	result	Ljava/lang/Object;
+java/util/concurrent/FutureTask	run	()V
+java/util/concurrent/FutureTask	runAndReset	()Z
+java/util/concurrent/FutureTask	state	I
 java/util/concurrent/RejectedExecutionException
+java/util/concurrent/ScheduledExecutorService
+java/util/concurrent/ScheduledExecutorService	schedule	(Ljava/lang/Runnable;JLjava/util/concurrent/TimeUnit;)Ljava/util/concurrent/ScheduledFuture;
+java/util/concurrent/ScheduledExecutorService	schedule	(Ljava/util/concurrent/Callable;JLjava/util/concurrent/TimeUnit;)Ljava/util/concurrent/ScheduledFuture;
+java/util/concurrent/ScheduledExecutorService	scheduleAtFixedRate	(Ljava/lang/Runnable;JJLjava/util/concurrent/TimeUnit;)Ljava/util/concurrent/ScheduledFuture;
+java/util/concurrent/ScheduledExecutorService	scheduleWithFixedDelay	(Ljava/lang/Runnable;JJLjava/util/concurrent/TimeUnit;)Ljava/util/concurrent/ScheduledFuture;
+java/util/concurrent/ScheduledFuture
+java/util/concurrent/ScheduledFuture	getDelay	(Ljava/util/concurrent/TimeUnit;)J
+java/util/concurrent/ScheduledThreadPoolExecutor
+java/util/concurrent/ScheduledThreadPoolExecutor	<init>	()V
+java/util/concurrent/ScheduledThreadPoolExecutor	again	(Ljava/util/concurrent/ScheduledThreadPoolExecutor$Task;J)V
+java/util/concurrent/ScheduledThreadPoolExecutor	awaitTermination	(JLjava/util/concurrent/TimeUnit;)Z
+java/util/concurrent/ScheduledThreadPoolExecutor	dueOf	(Ljava/util/concurrent/ScheduledThreadPoolExecutor$Task;)J
+java/util/concurrent/ScheduledThreadPoolExecutor	execute	(Ljava/lang/Runnable;)V
+java/util/concurrent/ScheduledThreadPoolExecutor	forget	(Ljava/util/concurrent/ScheduledThreadPoolExecutor$Task;)V
+java/util/concurrent/ScheduledThreadPoolExecutor	isShutdown	()Z
+java/util/concurrent/ScheduledThreadPoolExecutor	isTerminated	()Z
+java/util/concurrent/ScheduledThreadPoolExecutor	poolSeq	I
+java/util/concurrent/ScheduledThreadPoolExecutor	queue	Ljava/util/ArrayList;
+java/util/concurrent/ScheduledThreadPoolExecutor	schedule	(Ljava/lang/Runnable;JLjava/util/concurrent/TimeUnit;)Ljava/util/concurrent/ScheduledFuture;
+java/util/concurrent/ScheduledThreadPoolExecutor	schedule	(Ljava/util/concurrent/Callable;JLjava/util/concurrent/TimeUnit;)Ljava/util/concurrent/ScheduledFuture;
+java/util/concurrent/ScheduledThreadPoolExecutor	scheduleAtFixedRate	(Ljava/lang/Runnable;JJLjava/util/concurrent/TimeUnit;)Ljava/util/concurrent/ScheduledFuture;
+java/util/concurrent/ScheduledThreadPoolExecutor	scheduleWithFixedDelay	(Ljava/lang/Runnable;JJLjava/util/concurrent/TimeUnit;)Ljava/util/concurrent/ScheduledFuture;
+java/util/concurrent/ScheduledThreadPoolExecutor	shutdown	()V
+java/util/concurrent/ScheduledThreadPoolExecutor	shutdown	Z
+java/util/concurrent/ScheduledThreadPoolExecutor	shutdownNow	()Ljava/util/List;
+java/util/concurrent/ScheduledThreadPoolExecutor	submit	(Ljava/lang/Runnable;)Ljava/util/concurrent/Future;
+java/util/concurrent/ScheduledThreadPoolExecutor	submit	(Ljava/util/concurrent/Callable;)Ljava/util/concurrent/Future;
+java/util/concurrent/ScheduledThreadPoolExecutor	terminated	Z
+java/util/concurrent/ScheduledThreadPoolExecutor	worker	Ljava/lang/Thread;
+java/util/concurrent/ScheduledThreadPoolExecutor$Task
+java/util/concurrent/ScheduledThreadPoolExecutor$Task	<init>	(Ljava/util/concurrent/ScheduledThreadPoolExecutor;Ljava/lang/Runnable;JJ)V
+java/util/concurrent/ScheduledThreadPoolExecutor$Task	<init>	(Ljava/util/concurrent/ScheduledThreadPoolExecutor;Ljava/util/concurrent/Callable;J)V
+java/util/concurrent/ScheduledThreadPoolExecutor$Task	done	()V
+java/util/concurrent/ScheduledThreadPoolExecutor$Task	dueMs	J
+java/util/concurrent/ScheduledThreadPoolExecutor$Task	getDelay	(Ljava/util/concurrent/TimeUnit;)J
+java/util/concurrent/ScheduledThreadPoolExecutor$Task	isPeriodic	()Z
+java/util/concurrent/ScheduledThreadPoolExecutor$Task	owner	Ljava/util/concurrent/ScheduledThreadPoolExecutor;
+java/util/concurrent/ScheduledThreadPoolExecutor$Task	periodMs	J
+java/util/concurrent/ScheduledThreadPoolExecutor$Task	run	()V
+java/util/concurrent/ThreadPoolExecutor
+java/util/concurrent/ThreadPoolExecutor	<init>	(I)V
+java/util/concurrent/ThreadPoolExecutor	alive	I
+java/util/concurrent/ThreadPoolExecutor	awaitTermination	(JLjava/util/concurrent/TimeUnit;)Z
+java/util/concurrent/ThreadPoolExecutor	execute	(Ljava/lang/Runnable;)V
+java/util/concurrent/ThreadPoolExecutor	isShutdown	()Z
+java/util/concurrent/ThreadPoolExecutor	isTerminated	()Z
+java/util/concurrent/ThreadPoolExecutor	poolSeq	I
+java/util/concurrent/ThreadPoolExecutor	queue	Ljava/util/ArrayList;
+java/util/concurrent/ThreadPoolExecutor	shutdown	()V
+java/util/concurrent/ThreadPoolExecutor	shutdown	Z
+java/util/concurrent/ThreadPoolExecutor	shutdownNow	()Ljava/util/List;
+java/util/concurrent/ThreadPoolExecutor	submit	(Ljava/lang/Runnable;)Ljava/util/concurrent/Future;
+java/util/concurrent/ThreadPoolExecutor	submit	(Ljava/util/concurrent/Callable;)Ljava/util/concurrent/Future;
+java/util/concurrent/ThreadPoolExecutor	workers	[Ljava/lang/Thread;
+java/util/concurrent/TimeUnit
+java/util/concurrent/TimeUnit	$VALUES	[Ljava/util/concurrent/TimeUnit;
+java/util/concurrent/TimeUnit	DAYS	Ljava/util/concurrent/TimeUnit;
+java/util/concurrent/TimeUnit	HOURS	Ljava/util/concurrent/TimeUnit;
+java/util/concurrent/TimeUnit	MICROSECONDS	Ljava/util/concurrent/TimeUnit;
+java/util/concurrent/TimeUnit	MILLISECONDS	Ljava/util/concurrent/TimeUnit;
+java/util/concurrent/TimeUnit	MINUTES	Ljava/util/concurrent/TimeUnit;
+java/util/concurrent/TimeUnit	NANOSECONDS	Ljava/util/concurrent/TimeUnit;
+java/util/concurrent/TimeUnit	SECONDS	Ljava/util/concurrent/TimeUnit;
+java/util/concurrent/TimeUnit	convert	(JLjava/util/concurrent/TimeUnit;)J
+java/util/concurrent/TimeUnit	nanos	J
+java/util/concurrent/TimeUnit	sleep	(J)V
+java/util/concurrent/TimeUnit	toMicros	(J)J
+java/util/concurrent/TimeUnit	toMillis	(J)J
+java/util/concurrent/TimeUnit	toMinutes	(J)J
+java/util/concurrent/TimeUnit	toNanos	(J)J
+java/util/concurrent/TimeUnit	toSeconds	(J)J
+java/util/concurrent/TimeUnit	valueOf	(Ljava/lang/String;)Ljava/util/concurrent/TimeUnit;
+java/util/concurrent/TimeUnit	values	()[Ljava/util/concurrent/TimeUnit;
 java/util/concurrent/TimeoutException
+java/util/concurrent/atomic/AtomicBoolean
+java/util/concurrent/atomic/AtomicBoolean	<init>	()V
+java/util/concurrent/atomic/AtomicBoolean	<init>	(Z)V
+java/util/concurrent/atomic/AtomicBoolean	compareAndSet	(ZZ)Z
+java/util/concurrent/atomic/AtomicBoolean	get	()Z
+java/util/concurrent/atomic/AtomicBoolean	getAndSet	(Z)Z
+java/util/concurrent/atomic/AtomicBoolean	lazySet	(Z)V
+java/util/concurrent/atomic/AtomicBoolean	set	(Z)V
+java/util/concurrent/atomic/AtomicBoolean	toString	()Ljava/lang/String;
+java/util/concurrent/atomic/AtomicBoolean	value	Z
+java/util/concurrent/atomic/AtomicInteger
+java/util/concurrent/atomic/AtomicInteger	<init>	()V
+java/util/concurrent/atomic/AtomicInteger	<init>	(I)V
+java/util/concurrent/atomic/AtomicInteger	addAndGet	(I)I
+java/util/concurrent/atomic/AtomicInteger	compareAndSet	(II)Z
+java/util/concurrent/atomic/AtomicInteger	decrementAndGet	()I
+java/util/concurrent/atomic/AtomicInteger	get	()I
+java/util/concurrent/atomic/AtomicInteger	getAndAdd	(I)I
+java/util/concurrent/atomic/AtomicInteger	getAndDecrement	()I
+java/util/concurrent/atomic/AtomicInteger	getAndIncrement	()I
+java/util/concurrent/atomic/AtomicInteger	getAndSet	(I)I
+java/util/concurrent/atomic/AtomicInteger	incrementAndGet	()I
+java/util/concurrent/atomic/AtomicInteger	intValue	()I
+java/util/concurrent/atomic/AtomicInteger	lazySet	(I)V
+java/util/concurrent/atomic/AtomicInteger	longValue	()J
+java/util/concurrent/atomic/AtomicInteger	set	(I)V
+java/util/concurrent/atomic/AtomicInteger	toString	()Ljava/lang/String;
+java/util/concurrent/atomic/AtomicInteger	value	I
+java/util/concurrent/atomic/AtomicLong
+java/util/concurrent/atomic/AtomicLong	<init>	()V
+java/util/concurrent/atomic/AtomicLong	<init>	(J)V
+java/util/concurrent/atomic/AtomicLong	addAndGet	(J)J
+java/util/concurrent/atomic/AtomicLong	compareAndSet	(JJ)Z
+java/util/concurrent/atomic/AtomicLong	decrementAndGet	()J
+java/util/concurrent/atomic/AtomicLong	get	()J
+java/util/concurrent/atomic/AtomicLong	getAndAdd	(J)J
+java/util/concurrent/atomic/AtomicLong	getAndDecrement	()J
+java/util/concurrent/atomic/AtomicLong	getAndIncrement	()J
+java/util/concurrent/atomic/AtomicLong	getAndSet	(J)J
+java/util/concurrent/atomic/AtomicLong	incrementAndGet	()J
+java/util/concurrent/atomic/AtomicLong	intValue	()I
+java/util/concurrent/atomic/AtomicLong	lazySet	(J)V
+java/util/concurrent/atomic/AtomicLong	longValue	()J
+java/util/concurrent/atomic/AtomicLong	set	(J)V
+java/util/concurrent/atomic/AtomicLong	toString	()Ljava/lang/String;
+java/util/concurrent/atomic/AtomicLong	value	J
+java/util/concurrent/atomic/AtomicReference
+java/util/concurrent/atomic/AtomicReference	<init>	()V
+java/util/concurrent/atomic/AtomicReference	<init>	(Ljava/lang/Object;)V
+java/util/concurrent/atomic/AtomicReference	compareAndSet	(Ljava/lang/Object;Ljava/lang/Object;)Z
+java/util/concurrent/atomic/AtomicReference	get	()Ljava/lang/Object;
+java/util/concurrent/atomic/AtomicReference	getAndSet	(Ljava/lang/Object;)Ljava/lang/Object;
+java/util/concurrent/atomic/AtomicReference	lazySet	(Ljava/lang/Object;)V
+java/util/concurrent/atomic/AtomicReference	set	(Ljava/lang/Object;)V
+java/util/concurrent/atomic/AtomicReference	toString	()Ljava/lang/String;
+java/util/concurrent/atomic/AtomicReference	value	Ljava/lang/Object;
 java/util/function/BiConsumer
 java/util/function/BiConsumer	accept	(Ljava/lang/Object;Ljava/lang/Object;)V
 java/util/function/BiFunction
@@ -1355,6 +1768,9 @@ java/util/zip/Checksum	update	(I)V
 java/util/zip/Checksum	update	([BII)V
 javax/inject/Provider
 javax/inject/Provider	get	()Ljava/lang/Object;
+javax/net/ssl/HttpsURLConnection
+javax/net/ssl/HttpsURLConnection	<init>	(Ljava/net/URL;)V
+javax/net/ssl/HttpsURLConnection	getCipherSuite	()Ljava/lang/String;
 javax/net/ssl/SSLException
 javax/net/ssl/SSLHandshakeException
 javax/net/ssl/SSLPeerUnverifiedException
@@ -1363,6 +1779,9 @@ javax/net/ssl/SSLPeerUnverifiedException
 @extends	java/io/BufferedReader	java/io/Reader
 @extends	java/io/ByteArrayInputStream	java/io/InputStream
 @extends	java/io/ByteArrayOutputStream	java/io/OutputStream
+@extends	java/io/FileInputStream	java/io/InputStream
+@extends	java/io/FileNotFoundException	java/io/IOException
+@extends	java/io/FileOutputStream	java/io/OutputStream
 @extends	java/io/IOException	java/lang/Exception
 @extends	java/io/InputStreamReader	java/io/Reader
 @extends	java/io/InterruptedIOException	java/io/IOException
@@ -1404,9 +1823,16 @@ javax/net/ssl/SSLPeerUnverifiedException
 @extends	java/lang/UnsupportedOperationException	java/lang/RuntimeException
 @extends	java/net/BindException	java/net/SocketException
 @extends	java/net/ConnectException	java/net/SocketException
+@extends	java/net/HttpInputStream	java/io/InputStream
+@extends	java/net/HttpOutputStream	java/io/OutputStream
+@extends	java/net/HttpURLConnection	java/net/URLConnection
+@extends	java/net/InetSocketAddress	java/net/SocketAddress
+@extends	java/net/MalformedURLException	java/io/IOException
 @extends	java/net/NoRouteToHostException	java/net/SocketException
 @extends	java/net/ProtocolException	java/io/IOException
 @extends	java/net/SocketException	java/io/IOException
+@extends	java/net/SocketInputStream	java/io/InputStream
+@extends	java/net/SocketOutputStream	java/io/OutputStream
 @extends	java/net/SocketTimeoutException	java/io/InterruptedIOException
 @extends	java/net/UnknownHostException	java/io/IOException
 @extends	java/time/DateTimeException	java/lang/RuntimeException
@@ -1427,7 +1853,10 @@ javax/net/ssl/SSLPeerUnverifiedException
 @extends	java/util/concurrent/CancellationException	java/lang/IllegalStateException
 @extends	java/util/concurrent/ExecutionException	java/lang/Exception
 @extends	java/util/concurrent/RejectedExecutionException	java/lang/RuntimeException
+@extends	java/util/concurrent/ScheduledThreadPoolExecutor$Task	java/util/concurrent/FutureTask
+@extends	java/util/concurrent/TimeUnit	java/lang/Enum
 @extends	java/util/concurrent/TimeoutException	java/lang/Exception
+@extends	javax/net/ssl/HttpsURLConnection	java/net/HttpURLConnection
 @extends	javax/net/ssl/SSLException	java/io/IOException
 @extends	javax/net/ssl/SSLHandshakeException	javax/net/ssl/SSLException
 @extends	javax/net/ssl/SSLPeerUnverifiedException	javax/net/ssl/SSLException
@@ -1450,6 +1879,9 @@ javax/net/ssl/SSLPeerUnverifiedException
 @implements	java/lang/StringBuilder	java/lang/Appendable
 @implements	java/lang/StringBuilder	java/lang/CharSequence
 @implements	java/lang/Thread	java/lang/Runnable
+@implements	java/net/DatagramSocket	java/io/Closeable
+@implements	java/net/ServerSocket	java/io/Closeable
+@implements	java/net/Socket	java/io/Closeable
 @implements	java/time/Duration	java/lang/Comparable
 @implements	java/time/Duration	java/time/temporal/TemporalAmount
 @implements	java/time/Instant	java/lang/Comparable
@@ -1486,6 +1918,15 @@ javax/net/ssl/SSLPeerUnverifiedException
 @implements	java/util/List	java/util/Collection
 @implements	java/util/Set	java/lang/Iterable
 @implements	java/util/Set	java/util/Collection
+@implements	java/util/concurrent/ExecutorService	java/util/concurrent/Executor
+@implements	java/util/concurrent/FutureTask	java/lang/Runnable
+@implements	java/util/concurrent/FutureTask	java/util/concurrent/Future
+@implements	java/util/concurrent/ScheduledExecutorService	java/util/concurrent/Executor
+@implements	java/util/concurrent/ScheduledExecutorService	java/util/concurrent/ExecutorService
+@implements	java/util/concurrent/ScheduledFuture	java/util/concurrent/Future
+@implements	java/util/concurrent/ScheduledThreadPoolExecutor	java/util/concurrent/ScheduledExecutorService
+@implements	java/util/concurrent/ScheduledThreadPoolExecutor$Task	java/util/concurrent/ScheduledFuture
+@implements	java/util/concurrent/ThreadPoolExecutor	java/util/concurrent/ExecutorService
 @implements	java/util/function/BinaryOperator	java/util/function/BiFunction
 @implements	java/util/function/UnaryOperator	java/util/function/Function
 @implements	java/util/zip/CRC32	java/util/zip/Checksum
@@ -1514,9 +1955,9 @@ javax/net/ssl/SSLPeerUnverifiedException
 @hint	java/lang/Thread	getStackTrace	no per-thread stack traces — Throwable.printStackTrace() prints the current one
 @hint	java/lang/Thread	getState	no thread states — use isAlive()
 @hint	java/lang/Thread	holdsLock	not available — structure the code so the lock is known
-@hint	java/util/concurrent/*		use picodroid.concurrent.* (ExecutorService, Future, atomics, CountDownLatch, TimeUnit)
+@hint	java/util/concurrent/*		not served; ExecutorService, Future, the scheduled executors, atomics, CountDownLatch and TimeUnit are
 @hint	java/lang/Math	random	use java.util.Random
 @hint	java/util/Arrays	asList	build an ArrayList and add() the elements
 @hint	java/util/Arrays	equals	compare the elements in a loop
-@hint	java/io/FileReader		no FileReader — wrap picodroid.io.FileInputStream in an InputStreamReader
-@hint	java/io/FileWriter		no FileWriter — wrap picodroid.io.FileOutputStream in an OutputStreamWriter
+@hint	java/io/FileReader		no FileReader — wrap java.io.FileInputStream in an InputStreamReader
+@hint	java/io/FileWriter		no FileWriter — wrap java.io.FileOutputStream in an OutputStreamWriter

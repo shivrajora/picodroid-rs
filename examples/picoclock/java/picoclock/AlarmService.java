@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package picoclock;
 
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 import javax.inject.Inject;
 import picodroid.app.AlarmManager;
 import picodroid.app.Notification;
 import picodroid.app.PendingIntent;
 import picodroid.app.Service;
-import picodroid.concurrent.Executors;
-import picodroid.concurrent.ScheduledExecutorService;
-import picodroid.concurrent.ScheduledFuture;
-import picodroid.concurrent.TimeUnit;
+import picodroid.concurrent.AppExecutors;
 import picodroid.content.BroadcastReceiver;
 import picodroid.content.Context;
 import picodroid.content.Intent;
@@ -30,8 +30,8 @@ import picodroid.util.Log;
  * clock while the app was up, and pressing HOME tears the app down.
  *
  * <p>Everything here runs on the main thread. The ring's beat is a periodic task on {@link
- * Executors#mainScheduledExecutor} (what {@code Handler.postDelayed} is for on Android), armed when
- * a ring starts and cancelled when it ends, so nothing ticks between alarms and a Snooze tap
+ * AppExecutors#mainScheduledExecutor} (what {@code Handler.postDelayed} is for on Android), armed
+ * when a ring starts and cancelled when it ends, so nothing ticks between alarms and a Snooze tap
  * silences the ringer in the same call.
  */
 public class AlarmService extends Service {
@@ -56,7 +56,7 @@ public class AlarmService extends Service {
   @Inject AlarmStore store;
   private AlarmManager alarms;
   private Ringer ringer;
-  private final ScheduledExecutorService scheduler = Executors.mainScheduledExecutor();
+  private final ScheduledExecutorService scheduler = AppExecutors.mainScheduledExecutor();
 
   /** The ring's beat while an alarm is up, else null. */
   private ScheduledFuture<?> beating;

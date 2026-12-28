@@ -4,16 +4,16 @@ package jsondemo;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 import picodroid.app.Application;
-import picodroid.json.JSONArray;
-import picodroid.json.JSONException;
-import picodroid.json.JSONObject;
 import picodroid.util.Log;
 
 /**
- * End-to-end checks of {@code picodroid.json} against Android's {@code org.json} behaviour: parsing
- * (the open-meteo reply picoenvmon consumes, nesting, escapes, number typing), {@code opt}/{@code
- * get} coercion, {@code put}/{@code remove}/{@code accumulate}/{@code append}, the {@link
+ * End-to-end checks of {@code org.json} against Android's {@code org.json} behaviour: parsing (the
+ * open-meteo reply picoenvmon consumes, nesting, escapes, number typing), {@code opt}/{@code get}
+ * coercion, {@code put}/{@code remove}/{@code accumulate}/{@code append}, the {@link
  * JSONObject#NULL} sentinel, identity semantics through child wrappers, arrays, {@code
  * toString}/{@code quote}/{@code numberToString}/{@code wrap}, the error cases, and a GC-stress
  * loop proving the native node pool is reclaimed. Logs one PASS/FAIL line per check and {@code ===

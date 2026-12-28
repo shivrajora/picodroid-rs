@@ -86,7 +86,7 @@ pub fn start_tasks(boot_apk: Option<&'static [u8]>) -> ! {
     picodroid_core::hardware::sensors::sampler::spawn();
 
     // Background thread pool: pre-spawns the workers that back
-    // `Executors.backgroundExecutor()`. Each worker parks on the shared
+    // `AppExecutors.backgroundExecutor()`. Each worker parks on the shared
     // work queue and lazily constructs its own Jvm on first submit so it
     // picks up the registered class loader from `run_jvm_with`.
     // The loop each worker runs lives in the platform crate (it needs the

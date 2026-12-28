@@ -2,12 +2,13 @@
 package netdemo;
 
 import java.io.IOException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.Socket;
 import picodroid.app.Application;
 import picodroid.content.Context;
 import picodroid.net.ConnectivityManager;
-import picodroid.net.InetAddress;
 import picodroid.net.LinkProperties;
-import picodroid.net.Socket;
 import picodroid.os.SystemClock;
 import picodroid.util.Log;
 
@@ -65,17 +66,17 @@ public class NetDemo extends Application {
     try {
       InetAddress server = InetAddress.getByName(NetTestConfig.HOST);
       Log.i(TAG, "Connecting to " + server.getHostAddress() + ":" + port);
-      sock.connect(server.getRawAddress(), port);
-      sock.setTimeout(5000);
+      sock.connect(new InetSocketAddress(server, port), 5000);
+      sock.setSoTimeout(5000);
 
       // Send a message.
       byte[] msg = new byte[] {'H', 'e', 'l', 'l', 'o'};
-      int sent = sock.send(msg, 0, msg.length);
-      Log.i(TAG, "Sent " + sent + " bytes");
+      sock.getOutputStream().write(msg);
+      Log.i(TAG, "Sent " + msg.length + " bytes");
 
       // Receive the echo.
       byte[] buf = new byte[64];
-      int n = sock.recv(buf, 0, buf.length);
+      int n = sock.getInputStream().read(buf);
       Log.i(TAG, "Received " + n + " bytes");
 
       // Log received bytes as characters.
@@ -90,7 +91,11 @@ public class NetDemo extends Application {
       Log.i(TAG, "Echo connection failed: " + e.getMessage());
       Log.i(TAG, "(is an echo server running and reachable? see NetDemo javadoc)");
     } finally {
-      sock.close();
+      try {
+        sock.close();
+      } catch (IOException e) {
+        // Nothing left to do with it.
+      }
     }
   }
 }

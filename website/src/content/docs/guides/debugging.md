@@ -186,7 +186,7 @@ On hardware the same line arrives over RTT without the `[sim]` prefix: `Activity
 **Rule out the two plain causes first.** When no native claims a call, the runtime logs why if it knows, just before the error:
 
 ```text
-[sim] no native picodroid/view/View.postDelayed — no Handler — use ViewPropertyAnimator timers or Executors.mainExecutor()
+[sim] no native picodroid/view/View.postDelayed — no Handler — use ViewPropertyAnimator timers or AppExecutors.mainExecutor()
 [sim] picodroid/widget/ViewPager2 is not built into this board's framework (framework_class_excludes in board.toml)
 ```
 

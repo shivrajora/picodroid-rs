@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package picodroid.view;
 
-import picodroid.concurrent.Executor;
-import picodroid.concurrent.Executors;
+import java.util.concurrent.Executor;
+import picodroid.concurrent.AppExecutors;
 import picodroid.content.Context;
 import picodroid.content.res.ColorStateList;
 import picodroid.graphics.Canvas;
@@ -151,8 +151,8 @@ public class View {
 
   /**
    * Mirrors {@code android.view.View#post(Runnable)}: runs {@code action} on the main thread, on a
-   * later frame. The same queue as {@code Executors.mainExecutor()}; there is no {@code
-   * postDelayed} (use {@code Executors.mainScheduledExecutor()} for a delay).
+   * later frame. The same queue as {@code AppExecutors.mainExecutor()}; there is no {@code
+   * postDelayed} (use {@code AppExecutors.mainScheduledExecutor()} for a delay).
    */
   public boolean post(Runnable action) {
     if (action == null) {
@@ -166,7 +166,7 @@ public class View {
   static Executor mainExecutor() {
     Executor main = sMainExecutor;
     if (main == null) {
-      main = Executors.mainExecutor();
+      main = AppExecutors.mainExecutor();
       sMainExecutor = main;
     }
     return main;

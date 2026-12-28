@@ -1020,7 +1020,7 @@ impl<'a, H: NativeMethodHandler> Executor<'a, H> {
         // interface, whose SAM has no bytecode, so any name-based lookup
         // resolves to an empty method and silently does nothing — the exact
         // failure that forced the deferred main-queue path to route
-        // `Runnable.run` through an `Executors.dispatchRunnable` bytecode
+        // `Runnable.run` through an `AppExecutors.dispatchRunnable` bytecode
         // bridge. Running inside the Executor, this can consult the proxy
         // directly and needs no bridge.
         let is_sam_call = match recv {

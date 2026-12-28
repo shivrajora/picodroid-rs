@@ -5,7 +5,7 @@
 #
 # Scans every allocated section of the ELF (so .rodata, .text, .data and the
 # embedded PAPK in .papk_flash_init) for the spellings unconditional shrinking
-# is supposed to have removed: `java/`, `javax/` and `picodroid/` class
+# is supposed to have removed: `java/`, `javax/`, `org/` and `picodroid/` class
 # names, descriptors naming one, and the most common contract member names
 # in a dispatch-looking position. Any hit is a leak — a literal that dodged
 # the `c::` / `m::` / `d::` consts (build_support/names.rs) — and fails the
@@ -46,7 +46,7 @@ trap 'rm -rf "$tmp"' EXIT
 strings -n 4 "$tmp/image.bin" > "$tmp/strings4.txt"
 strings -n 6 "$tmp/image.bin" > "$tmp/strings6.txt"
 leaks="$tmp/leaks.txt"
-grep -oE '(L?(java|javax|picodroid)/[A-Za-z0-9_$/]+;?)' "$tmp/strings6.txt" \
+grep -oE '(L?(java|javax|org|picodroid)/[A-Za-z0-9_$/]+;?)' "$tmp/strings6.txt" \
   | sort -u > "$leaks" || true
 
 # Allow-list: text that legitimately mentions a package path without naming
@@ -101,8 +101,17 @@ while IFS= read -r cand; do
       best_kind=$kind
     done < "$tmp/known.txt"
     if [[ -z "$best" ]]; then
-      grep -qE '(java|javax|picodroid)/' <<< "$rest" && leak=1
-      break
+      # Not a name at the head. A shortened one (`b/F`) may stand between two
+      # unmapped ones in a table: go on from the next package path, if any. A
+      # path right here is one nobody knows.
+      at="$(grep -obE '(java|javax|org|picodroid)/' <<< "$rest" | head -1 | cut -d: -f1 || true)"
+      [[ -n "$at" ]] || break
+      if [[ "$at" == 0 ]]; then
+        leak=1
+        break
+      fi
+      rest="${rest:$at}"
+      continue
     fi
     if [[ "$best_kind" == m ]]; then
       leak=1

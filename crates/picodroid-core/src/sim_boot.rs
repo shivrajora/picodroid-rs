@@ -169,7 +169,7 @@ fn run(model: &'static BootBudgetModel) {
     // as a modeled task for the same reason.
 
     // Background thread pool. Without this the simulator falls back to
-    // draining `Executors.backgroundExecutor()` work on the main queue, which
+    // draining `AppExecutors.backgroundExecutor()` work on the main queue, which
     // is a different concurrency shape from the device's four workers.
     crate::bg_worker::install();
     crate::executors::background_pool::spawn();

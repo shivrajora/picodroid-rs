@@ -4,11 +4,11 @@
 package picoenvmonkt.net
 
 import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
 import javax.net.ssl.SSLHandshakeException
-import picodroid.json.JSONException
-import picodroid.json.JSONObject
-import picodroid.net.HttpURLConnection
-import picodroid.net.URL
+import org.json.JSONException
+import org.json.JSONObject
 import picodroid.util.Log
 import picoenvmonkt.TAG
 
@@ -55,7 +55,7 @@ private const val MAX_REPLY_BYTES = 512
 fun fetchWeather(): String? {
     var conn: HttpURLConnection? = null
     try {
-        val c = URL(WEATHER_URL).openConnection()
+        val c = URL(WEATHER_URL).openConnection() as HttpURLConnection
         conn = c
         c.setConnectTimeout(TIMEOUT_MS)
         c.setReadTimeout(TIMEOUT_MS)

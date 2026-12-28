@@ -55,7 +55,7 @@ hot_ram_kb = 60
 max_installed_apps = 16
 app_region_kb = 9728
 fs_kb = 4096
-# picodroid.json (JSONObject/JSONArray, native node pool). On here for the same
+# org.json (JSONObject/JSONArray, native node pool). On here for the same
 # reason as the other RP2350 boards: the program region has the room.
 has_json = true
 has_protobuf = true

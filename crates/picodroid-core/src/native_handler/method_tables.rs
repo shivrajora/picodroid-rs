@@ -113,95 +113,87 @@ pub const PIO_HANDLED: &[Row] = &[
 
 /// `native_handler/io/mod.rs`
 pub const IO_HANDLED: &[Row] = &[
-    // picodroid/io/File
-    ("picodroid/io/File", "createNewFile", "()Z"),
-    ("picodroid/io/File", "delete", "()Z"),
-    ("picodroid/io/File", "exists", "()Z"),
-    ("picodroid/io/File", "isDirectory", "()Z"),
-    ("picodroid/io/File", "isFile", "()Z"),
-    ("picodroid/io/File", "length", "()J"),
-    ("picodroid/io/File", "list", "()[Ljava/lang/String;"),
-    ("picodroid/io/File", "mkdir", "()Z"),
-    ("picodroid/io/File", "renameTo", "(Lpicodroid/io/File;)Z"),
-    // picodroid/io/FileInputStream
-    ("picodroid/io/FileInputStream", "available", "()I"),
-    ("picodroid/io/FileInputStream", "read", "([BII)I"),
-    // picodroid/io/FileOutputStream
-    ("picodroid/io/FileOutputStream", "flush", "()V"),
+    // java/io/File
+    ("java/io/File", "createNewFile", "()Z"),
+    ("java/io/File", "delete", "()Z"),
+    ("java/io/File", "exists", "()Z"),
+    ("java/io/File", "isDirectory", "()Z"),
+    ("java/io/File", "isFile", "()Z"),
+    ("java/io/File", "length", "()J"),
+    ("java/io/File", "list", "()[Ljava/lang/String;"),
+    ("java/io/File", "mkdir", "()Z"),
+    ("java/io/File", "renameTo", "(Ljava/io/File;)Z"),
+    // java/io/FileInputStream
+    ("java/io/FileInputStream", "available", "()I"),
+    ("java/io/FileInputStream", "read", "([BII)I"),
+    // java/io/FileOutputStream
+    ("java/io/FileOutputStream", "flush", "()V"),
     (
-        "picodroid/io/FileOutputStream",
+        "java/io/FileOutputStream",
         "initStream",
         "(Ljava/lang/String;Z)J",
     ),
-    ("picodroid/io/FileOutputStream", "write", "([BII)V"),
+    ("java/io/FileOutputStream", "write", "([BII)V"),
 ];
 
 /// `native_handler/net.rs` (+ `net_stub.rs`, whose catch-all serves the
 /// same surface on `not(has_network)` boards — this table is cfg-free and
 /// asserts the union surface).
 pub const NET_HANDLED: &[Row] = &[
-    // picodroid/net/DatagramSocket
-    ("picodroid/net/DatagramSocket", "close", "()V"),
-    ("picodroid/net/DatagramSocket", "nativeCreate", "(I)I"),
+    // java/net/DatagramSocket
+    ("java/net/DatagramSocket", "close", "()V"),
+    ("java/net/DatagramSocket", "nativeCreate", "(I)I"),
     (
-        "picodroid/net/DatagramSocket",
+        "java/net/DatagramSocket",
         "receive",
-        "(Lpicodroid/net/DatagramPacket;)V",
+        "(Ljava/net/DatagramPacket;)V",
     ),
     (
-        "picodroid/net/DatagramSocket",
+        "java/net/DatagramSocket",
         "send",
-        "(Lpicodroid/net/DatagramPacket;)V",
+        "(Ljava/net/DatagramPacket;)V",
     ),
-    ("picodroid/net/DatagramSocket", "setTimeout", "(I)V"),
-    // picodroid/net/HttpInputStream
-    ("picodroid/net/HttpInputStream", "read", "([BII)I"),
-    // picodroid/net/HttpOutputStream
-    ("picodroid/net/HttpOutputStream", "write", "([BII)V"),
-    // picodroid/net/HttpURLConnection
+    ("java/net/DatagramSocket", "setSoTimeout", "(I)V"),
+    // java/net/HttpInputStream
+    ("java/net/HttpInputStream", "read", "([BII)I"),
+    // java/net/HttpOutputStream
+    ("java/net/HttpOutputStream", "write", "([BII)V"),
+    // java/net/HttpURLConnection
     (
-        "picodroid/net/HttpURLConnection",
+        "java/net/HttpURLConnection",
         "nativeConnect",
         "(Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;IIILjava/lang/String;Z)I",
     ),
+    ("java/net/HttpURLConnection", "nativeContentLength", "(I)I"),
+    ("java/net/HttpURLConnection", "nativeDisconnect", "(I)V"),
     (
-        "picodroid/net/HttpURLConnection",
-        "nativeContentLength",
-        "(I)I",
-    ),
-    (
-        "picodroid/net/HttpURLConnection",
-        "nativeDisconnect",
-        "(I)V",
-    ),
-    (
-        "picodroid/net/HttpURLConnection",
+        "java/net/HttpURLConnection",
         "nativeHeaderField",
         "(ILjava/lang/String;)Ljava/lang/String;",
     ),
     (
-        "picodroid/net/HttpURLConnection",
+        "java/net/HttpURLConnection",
         "nativeHeaderFieldAt",
         "(IIZ)Ljava/lang/String;",
     ),
     (
-        "picodroid/net/HttpURLConnection",
+        "java/net/HttpURLConnection",
         "nativeReadResponseCode",
         "(I)I",
     ),
     (
-        "picodroid/net/HttpURLConnection",
+        "java/net/HttpURLConnection",
         "nativeResponseMessage",
         "(I)Ljava/lang/String;",
     ),
-    // picodroid/net/InetAddress
+    // java/net/InetAddress
     (
-        "picodroid/net/InetAddress",
+        "java/net/InetAddress",
         "getHostAddress",
         "()Ljava/lang/String;",
     ),
     (
-        "picodroid/net/InetAddress",
+        "java/net/InetAddress",
         "nativeResolve",
         "(Ljava/lang/String;)I",
     ),
@@ -209,22 +201,18 @@ pub const NET_HANDLED: &[Row] = &[
     ("picodroid/net/NetworkInfo", "getIpAddress", "()I"),
     ("picodroid/net/NetworkInfo", "getType", "()I"),
     ("picodroid/net/NetworkInfo", "isConnected", "()Z"),
-    // picodroid/net/ServerSocket
-    (
-        "picodroid/net/ServerSocket",
-        "accept",
-        "()Lpicodroid/net/Socket;",
-    ),
-    ("picodroid/net/ServerSocket", "close", "()V"),
-    ("picodroid/net/ServerSocket", "nativeListen", "(I)I"),
-    ("picodroid/net/ServerSocket", "setSoTimeout", "(I)V"),
-    // picodroid/net/Socket
-    ("picodroid/net/Socket", "close", "()V"),
-    ("picodroid/net/Socket", "connect", "(II)V"),
-    ("picodroid/net/Socket", "nativeCreate", "()I"),
-    ("picodroid/net/Socket", "recv", "([BII)I"),
-    ("picodroid/net/Socket", "send", "([BII)I"),
-    ("picodroid/net/Socket", "setTimeout", "(I)V"),
+    // java/net/ServerSocket
+    ("java/net/ServerSocket", "accept", "()Ljava/net/Socket;"),
+    ("java/net/ServerSocket", "close", "()V"),
+    ("java/net/ServerSocket", "nativeListen", "(I)I"),
+    ("java/net/ServerSocket", "setSoTimeout", "(I)V"),
+    // java/net/Socket
+    ("java/net/Socket", "close", "()V"),
+    ("java/net/Socket", "nativeConnect", "(II)V"),
+    ("java/net/Socket", "nativeCreate", "()I"),
+    ("java/net/Socket", "nativeSetTimeout", "(I)V"),
+    ("java/net/Socket", "recv", "([BII)I"),
+    ("java/net/Socket", "send", "([BII)I"),
     // picodroid/net/wifi/WifiManager
     ("picodroid/net/wifi/WifiManager", "nativeAvailable", "()Z"),
     (
@@ -427,22 +415,22 @@ pub const OS_HANDLED: &[Row] = &[
 
 /// `native_handler/concurrent.rs`
 pub const CONCURRENT_HANDLED: &[Row] = &[
+    // picodroid/concurrent/AppExecutors
+    (
+        "picodroid/concurrent/AppExecutors",
+        "backgroundExecutor",
+        "()Ljava/util/concurrent/Executor;",
+    ),
+    (
+        "picodroid/concurrent/AppExecutors",
+        "mainExecutor",
+        "()Ljava/util/concurrent/Executor;",
+    ),
     // picodroid/concurrent/BackgroundExecutor
     (
         "picodroid/concurrent/BackgroundExecutor",
         "execute",
         "(Ljava/lang/Runnable;)V",
-    ),
-    // picodroid/concurrent/Executors
-    (
-        "picodroid/concurrent/Executors",
-        "backgroundExecutor",
-        "()Lpicodroid/concurrent/Executor;",
-    ),
-    (
-        "picodroid/concurrent/Executors",
-        "mainExecutor",
-        "()Lpicodroid/concurrent/Executor;",
     ),
     // picodroid/concurrent/MainExecutor
     (
@@ -939,114 +927,114 @@ pub const GRAPHICS_HANDLED: &[Row] = &[
 /// `native_handler/json.rs` — every `JSONObject`/`JSONArray` native is a
 /// static on `JSONObject`, one name per overload.
 pub const JSON_HANDLED: &[Row] = &[
-    // picodroid/json/JSONObject
+    // org/json/JSONObject
     (
-        "picodroid/json/JSONObject",
+        "org/json/JSONObject",
         "nativeBind",
         "(Ljava/lang/Object;I)V",
     ),
-    ("picodroid/json/JSONObject", "nativeBoolValue", "(I)Z"),
+    ("org/json/JSONObject", "nativeBoolValue", "(I)Z"),
     (
-        "picodroid/json/JSONObject",
+        "org/json/JSONObject",
         "nativeChild",
         "(ILjava/lang/String;)I",
     ),
-    ("picodroid/json/JSONObject", "nativeChildAt", "(II)I"),
-    ("picodroid/json/JSONObject", "nativeDoubleValue", "(I)D"),
-    ("picodroid/json/JSONObject", "nativeIntValue", "(I)I"),
+    ("org/json/JSONObject", "nativeChildAt", "(II)I"),
+    ("org/json/JSONObject", "nativeDoubleValue", "(I)D"),
+    ("org/json/JSONObject", "nativeIntValue", "(I)I"),
     (
-        "picodroid/json/JSONObject",
+        "org/json/JSONObject",
         "nativeKeyAt",
         "(II)Ljava/lang/String;",
     ),
-    ("picodroid/json/JSONObject", "nativeKind", "(I)I"),
+    ("org/json/JSONObject", "nativeKind", "(I)I"),
     (
-        "picodroid/json/JSONObject",
+        "org/json/JSONObject",
         "nativeLastError",
         "()Ljava/lang/String;",
     ),
-    ("picodroid/json/JSONObject", "nativeLength", "(I)I"),
-    ("picodroid/json/JSONObject", "nativeLongValue", "(I)J"),
+    ("org/json/JSONObject", "nativeLength", "(I)I"),
+    ("org/json/JSONObject", "nativeLongValue", "(I)J"),
     (
-        "picodroid/json/JSONObject",
+        "org/json/JSONObject",
         "nativeNewArray",
         "(Ljava/lang/Object;)I",
     ),
     (
-        "picodroid/json/JSONObject",
+        "org/json/JSONObject",
         "nativeNewObject",
         "(Ljava/lang/Object;)I",
     ),
     (
-        "picodroid/json/JSONObject",
+        "org/json/JSONObject",
         "nativeParse",
         "(Ljava/lang/Object;Ljava/lang/String;Z)I",
     ),
-    ("picodroid/json/JSONObject", "nativePoolNodes", "()I"),
+    ("org/json/JSONObject", "nativePoolNodes", "()I"),
     (
-        "picodroid/json/JSONObject",
+        "org/json/JSONObject",
         "nativePutBool",
         "(ILjava/lang/String;Z)I",
     ),
     (
-        "picodroid/json/JSONObject",
+        "org/json/JSONObject",
         "nativePutDouble",
         "(ILjava/lang/String;D)I",
     ),
     (
-        "picodroid/json/JSONObject",
+        "org/json/JSONObject",
         "nativePutInt",
         "(ILjava/lang/String;I)I",
     ),
     (
-        "picodroid/json/JSONObject",
+        "org/json/JSONObject",
         "nativePutLong",
         "(ILjava/lang/String;J)I",
     ),
     (
-        "picodroid/json/JSONObject",
+        "org/json/JSONObject",
         "nativePutNode",
         "(ILjava/lang/String;I)I",
     ),
     (
-        "picodroid/json/JSONObject",
+        "org/json/JSONObject",
         "nativePutNull",
         "(ILjava/lang/String;)I",
     ),
     (
-        "picodroid/json/JSONObject",
+        "org/json/JSONObject",
         "nativePutString",
         "(ILjava/lang/String;Ljava/lang/String;)I",
     ),
     (
-        "picodroid/json/JSONObject",
+        "org/json/JSONObject",
         "nativeQuote",
         "(Ljava/lang/String;)Ljava/lang/String;",
     ),
     (
-        "picodroid/json/JSONObject",
+        "org/json/JSONObject",
         "nativeRemove",
         "(ILjava/lang/String;)V",
     ),
-    ("picodroid/json/JSONObject", "nativeRemoveAt", "(II)V"),
-    ("picodroid/json/JSONObject", "nativeSetBool", "(IIZ)I"),
-    ("picodroid/json/JSONObject", "nativeSetDouble", "(IID)I"),
-    ("picodroid/json/JSONObject", "nativeSetInt", "(III)I"),
-    ("picodroid/json/JSONObject", "nativeSetLong", "(IIJ)I"),
-    ("picodroid/json/JSONObject", "nativeSetNode", "(III)I"),
-    ("picodroid/json/JSONObject", "nativeSetNull", "(II)I"),
+    ("org/json/JSONObject", "nativeRemoveAt", "(II)V"),
+    ("org/json/JSONObject", "nativeSetBool", "(IIZ)I"),
+    ("org/json/JSONObject", "nativeSetDouble", "(IID)I"),
+    ("org/json/JSONObject", "nativeSetInt", "(III)I"),
+    ("org/json/JSONObject", "nativeSetLong", "(IIJ)I"),
+    ("org/json/JSONObject", "nativeSetNode", "(III)I"),
+    ("org/json/JSONObject", "nativeSetNull", "(II)I"),
     (
-        "picodroid/json/JSONObject",
+        "org/json/JSONObject",
         "nativeSetString",
         "(IILjava/lang/String;)I",
     ),
     (
-        "picodroid/json/JSONObject",
+        "org/json/JSONObject",
         "nativeStringValue",
         "(I)Ljava/lang/String;",
     ),
     (
-        "picodroid/json/JSONObject",
+        "org/json/JSONObject",
         "nativeToString",
         "(II)Ljava/lang/String;",
     ),

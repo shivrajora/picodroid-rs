@@ -3,7 +3,7 @@ title: "Storage: Files and Preferences"
 description: "Files, the per-app sandbox, the Context file API, storage quotas, StatFs, and SharedPreferences over LittleFS."
 ---
 
-On-device persistent storage. Packages: `picodroid.io` (raw files), `picodroid.content` (typed key-value settings and the `Context` file API), `picodroid.os` (`StatFs`) and `picodroid.app.usage` (`StorageStatsManager`). See [Java API overview](/api/) for the full API index.
+On-device persistent storage. Packages: `java.io` (raw files), `picodroid.content` (typed key-value settings and the `Context` file API), `picodroid.os` (`StatFs`) and `picodroid.app.usage` (`StorageStatsManager`). See [Java API overview](/api/) for the full API index.
 
 Both APIs sit on top of an on-chip [LittleFS](https://github.com/littlefs-project/littlefs) volume. On hardware the volume lives in a dedicated flash region (`fs_kb` in the MCU or board toml: 512 KB on most RP2350 boards, 4 MB on `pico_touch_kit`, 128 KB on the RP2040 testbench); under the simulator it is backed by a host file of the same size (`crates/picodroid-core/target/sim-fs.img`, overridable via the `PICODROID_SIM_FS` env var; `PICODROID_SIM_FS_KB` overrides the size, and an image of another size is started afresh) so writes survive across `sim.sh` runs.
 
@@ -13,9 +13,9 @@ An app never sees the volume itself. Every path it names — `new File("/notes.t
 
 Two costs are worth knowing: an app path is at most 185 bytes (LittleFS itself allows 255 per segment), and every directory costs LittleFS an 8 KB metadata pair — an app that uses `/prefs` and `/files` holds 24 KB of metadata before its first byte of data. See [limits](/reference/limits/).
 
-## `picodroid.io` — Files
+## `java.io` — Files
 
-`picodroid.io.File`, `FileInputStream`, and `FileOutputStream` provide a stripped-down `java.io`-style API. `FileInputStream` **is a** `java.io.InputStream` and `FileOutputStream` **is a** `java.io.OutputStream`, so they wrap in the `java.io` readers and writers exactly as on Android (see [`java.io` streams](/api/core/#javaio-streams)):
+`java.io.File`, `FileInputStream`, and `FileOutputStream` are the JDK's classes over that volume, a subset of their members. `FileInputStream` **is a** `java.io.InputStream` and `FileOutputStream` **is a** `java.io.OutputStream`, so they wrap in the `java.io` readers and writers exactly as on Android (see [`java.io` streams](/api/core/#javaio-streams)):
 
 ```java
 import java.io.BufferedReader;
@@ -36,9 +36,9 @@ try (BufferedReader in = new BufferedReader(new InputStreamReader(openFileInput(
 Each `read()` / `write()` is independent — there is no native file handle to keep open, so `close()` is a no-op (it is provided so the streams can still be used in try-with-resources blocks).
 
 ```java
-import picodroid.io.File;
-import picodroid.io.FileInputStream;
-import picodroid.io.FileOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 
 File f = new File("/notes.txt");
 boolean exists = f.exists();
@@ -67,15 +67,15 @@ try (FileInputStream in = new FileInputStream(new File("/logs/log.txt"))) {
 }
 ```
 
-The read side reports failure the way `java.io.File`'s predicates do — `false`, `0`, or `-1` from `read()` — and the write side throws `java.io.IOException`: `FileOutputStream.write` and `File.createNewFile` declare it, and a refused path, a full volume or a rejected write arrives as one an app can catch. The stream constructors do not throw; a stream over a refused path fails at its first `write`.
+The read side reports failure the way `java.io.File`'s predicates do — `false`, `0`, or `-1` from `read()` — and the write side throws `java.io.IOException`: `FileOutputStream.write` and `File.createNewFile` declare it, and a full volume or a rejected write arrives as one an app can catch. The stream constructors throw its subclass `FileNotFoundException`, as on Android: `FileInputStream` for a missing file or a directory, `FileOutputStream` for a path that cannot be created (refused, a directory, a missing parent, a full volume). Opening for writing creates the file.
 
 | Class | Selected methods |
 |-------|------------------|
-| `File` | constructor `File(String path)`; `getPath()`, `getAbsolutePath()`, `getName()`, `getParent()`, `getParentFile()`, `exists()`, `isFile()`, `isDirectory()`, `length()`, `delete()`, `mkdir()`, `mkdirs()`, `createNewFile()` (throws `IOException`), `renameTo(File)`, `list()`, `listFiles()` |
+| `File` | constructors `File(String path)`, `File(String parent, String child)`, `File(File parent, String child)`; `getPath()`, `getAbsolutePath()`, `getName()`, `getParent()`, `getParentFile()`, `exists()`, `isFile()`, `isDirectory()`, `length()`, `delete()`, `mkdir()`, `mkdirs()`, `createNewFile()` (throws `IOException`), `renameTo(File)`, `list()`, `listFiles()` |
 | `FileInputStream` (extends `java.io.InputStream`) | constructors `(File)`, `(String path)`; `read()`, `read(byte[], int, int)`, `read(byte[])`, `available()`, `close()`, and `InputStream`'s `skip` |
-| `FileOutputStream` (extends `java.io.OutputStream`) | constructors `(File)`, `(String)`, `(String, boolean append)`; `write(byte[], int, int)`, `write(byte[])`, `write(int)` (all throw `IOException`), `flush()`, `close()` |
+| `FileOutputStream` (extends `java.io.OutputStream`) | constructors `(File)`, `(File, boolean append)`, `(String)`, `(String, boolean append)`; `write(byte[], int, int)`, `write(byte[])`, `write(int)` (all throw `IOException`), `flush()`, `close()` |
 
-`list()` returns the names in a directory in the filesystem's order, and `listFiles()` the same entries as `File`s under the directory's path; both return `null` for a path that is not a directory. `mkdirs()` creates the missing ancestors too and, as on Android, is `true` only when it created the directory — `false` when it already existed. `createNewFile()` is `false` when the path already exists. A `File` has the one constructor: build a child path by concatenation (`new File(dir.getPath() + "/" + name)`).
+`list()` returns the names in a directory in the filesystem's order, and `listFiles()` the same entries as `File`s under the directory's path; both return `null` for a path that is not a directory. `mkdirs()` creates the missing ancestors too and, as on Android, is `true` only when it created the directory — `false` when it already existed. `createNewFile()` is `false` when the path already exists.
 
 ## `Context` — private files
 
@@ -88,7 +88,7 @@ File files = getFilesDir();    // "/files", created on first use
 try (FileOutputStream out = openFileOutput("state.bin", MODE_PRIVATE)) {   // MODE_APPEND to append
     out.write(bytes);
 }
-try (FileInputStream in = openFileInput("state.bin")) {                    // IOException when absent
+try (FileInputStream in = openFileInput("state.bin")) {                    // FileNotFoundException when absent
     in.read(buf);
 }
 String[] mine = fileList();          // the names in /files
@@ -99,8 +99,8 @@ boolean gone  = deleteFile("state.bin");
 |---|---|
 | `getDataDir()` | The app's root, `/`. |
 | `getFilesDir()` | `/files`; created the first time it is asked for. |
-| `openFileOutput(String name, int mode)` | `MODE_PRIVATE` truncates, `MODE_APPEND` appends; `name` is a bare name, never a path (`IllegalArgumentException`). Throws `IOException` when the file cannot be created — Android declares the subclass `FileNotFoundException`, which Picodroid does not serve. |
-| `openFileInput(String name)` | Throws `IOException` when there is no such file (Android: `FileNotFoundException`). |
+| `openFileOutput(String name, int mode)` | `MODE_PRIVATE` truncates, `MODE_APPEND` appends; `name` is a bare name, never a path (`IllegalArgumentException`). Throws `FileNotFoundException` when the file cannot be created. |
+| `openFileInput(String name)` | Throws `FileNotFoundException` when there is no such file. |
 | `fileList()` | The names in `/files`; an empty array before the first file. |
 | `deleteFile(String name)` | `false` when there was nothing to delete. |
 
@@ -141,7 +141,7 @@ long data = st.getDataBytes();   // its /data/<package>, by the cap's accounting
 
 Picodroid has one volume and one user, so `queryStatsForPackage` takes the package name alone; `getCacheBytes()` is 0 (there is no cache directory).
 
-What the two cost on a device: `queryStatsForPackage` counts a package's directory the first time it is asked (one filesystem listing per directory, a few milliseconds) and keeps the answer until that package runs, when its own writes are counted as they happen, or its directory is wiped. `StatFs` walks the volume for its used-block count (about 20 ms on an RP2350) only after something on it changed, so the total, the free and the available space on one screen cost one walk. A screen that lists every package should still ask from `Executors.backgroundExecutor()` and post the numbers back, as the settings app's Storage screen does.
+What the two cost on a device: `queryStatsForPackage` counts a package's directory the first time it is asked (one filesystem listing per directory, a few milliseconds) and keeps the answer until that package runs, when its own writes are counted as they happen, or its directory is wiped. `StatFs` walks the volume for its used-block count (about 20 ms on an RP2350) only after something on it changed, so the total, the free and the available space on one screen cost one walk. A screen that lists every package should still ask from `AppExecutors.backgroundExecutor()` and post the numbers back, as the settings app's Storage screen does.
 
 ## `picodroid.content.SharedPreferences`
 

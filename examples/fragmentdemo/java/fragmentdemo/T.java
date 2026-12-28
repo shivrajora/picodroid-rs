@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package fragmentdemo;
 
-import picodroid.concurrent.Executors;
-import picodroid.concurrent.ScheduledExecutorService;
-import picodroid.concurrent.TimeUnit;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+import picodroid.concurrent.AppExecutors;
 import picodroid.util.Log;
 
 /** Shared trace + check ledger, the qa_life shape. */
@@ -71,7 +71,7 @@ final class T {
   }
 
   /** The main-thread deadline table, the SDK's delayed-work shape. */
-  private static final ScheduledExecutorService TIMER = Executors.mainScheduledExecutor();
+  private static final ScheduledExecutorService TIMER = AppExecutors.mainScheduledExecutor();
 
   static void later(int ms, Runnable r) {
     TIMER.schedule(r, ms, TimeUnit.MILLISECONDS);

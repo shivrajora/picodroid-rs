@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package weather;
 
-import picodroid.json.JSONArray;
-import picodroid.json.JSONException;
-import picodroid.json.JSONObject;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 /**
  * One open-meteo forecast reply, reduced to what the screens show: the current conditions, the next

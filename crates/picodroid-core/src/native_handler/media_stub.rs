@@ -2,7 +2,7 @@
 //! `picodroid.media` on a board with no sound output.
 //!
 //! The SDK classes ship on every board (see `board_cfg::framework_class_excludes`
-//! for why they are not board-excluded the way `picodroid.json` is), so their
+//! for why they are not board-excluded the way `org.json` is), so their
 //! natives must resolve everywhere or an app naming `ToneGenerator` on a silent
 //! board dies with `NoSuchMethod` instead of simply staying quiet. This is the
 //! shape `net_stub.rs` gives a board with no radio.

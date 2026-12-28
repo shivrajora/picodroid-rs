@@ -3,7 +3,7 @@ package survey
 
 import picodroid.app.Activity
 import picodroid.app.AlertDialog
-import picodroid.concurrent.Executors
+import picodroid.concurrent.AppExecutors
 import picodroid.content.ComponentName
 import picodroid.content.Context
 import picodroid.content.Intent
@@ -82,7 +82,7 @@ class HomeActivity : Activity() {
 
         Thread { poll() }.start()
         Thread(Runnable { poll() }).start()
-        Executors.mainExecutor().execute { render() }
+        AppExecutors.mainExecutor().execute { render() }
 
         when (mode) {
             "live" -> Log.i(SurveyApp.TAG, "live mode")

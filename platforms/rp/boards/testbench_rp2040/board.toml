@@ -24,7 +24,7 @@ has_canvas = false
 
 # Networking will never be supported on this board, and framework classes are
 # embedded on every board whether an app uses them or not — so the whole
-# picodroid.net stack is pure flash cost here, on the tightest program region
+# networking stack is pure flash cost here, on the tightest program region
 # in the fleet. Drop all of it except NetworkInfo: the native stub
 # deliberately keeps isConnected()/getIpAddress() answerable
 # (native_handler/net_stub.rs) so an app written for several boards can probe
@@ -34,7 +34,7 @@ has_canvas = false
 # Java, ~17 KB of class files) is also left out: the RP2040 image sits within
 # a few KB of its 896K ceiling, and Thread + Executors cover this board's
 # needs. Apps that use them need a 2350-class board (examples/jucdemo).
-# picodroid.json stays off too (no `has_json = true` here): the three
+# org.json stays off too (no `has_json = true` here): the three
 # classes plus the native node pool are more flash than this region can
 # spare, and the build derives their exclusion from the missing key — do
 # not list them below. JSON apps need a 2350-class board (examples/jsondemo).
@@ -42,7 +42,7 @@ has_canvas = false
 # stream classes plus the native codec; protobuf apps need a 2350-class board
 # (examples/protodemo).
 # picodroid.media goes below rather than being derived from a missing
-# `[audio]` section, unlike picodroid.json above. Its class names have to
+# `[audio]` section, unlike org.json above. Its class names have to
 # exist in the committed name tables (sdk/class-names.tsv, member-names.tsv)
 # for the boards that DO have a buzzer to compile against, and those tables
 # are generated from one build — so the classes cannot be dropped wherever
@@ -59,7 +59,7 @@ has_canvas = false
 # getSupportFragmentManager(), so an app that composes with Activities and
 # Views never resolves them. Fragment apps need a 2350-class board
 # (examples/fragmentdemo, examples/pagerdemo).
-# The scheduled executor (picodroid.concurrent.ScheduledExecutorService,
+# The scheduled executor (java.util.concurrent.ScheduledExecutorService,
 # ScheduledFuture, ScheduledFutureTask, MainScheduledExecutor) follows the
 # executors this board already drops: ~6 KB of class files, and its API
 # needs TimeUnit, which is not here either. Executors only resolves it in
@@ -76,7 +76,7 @@ has_canvas = false
 # files) is chrome this single-app board's demos do without: Activity resolves
 # them only through setActionBar(Toolbar), and getActionBar() stays null. The
 # Back dispatcher (picodroid.activity) stays: it is how any app takes BACK.
-framework_class_excludes = "java/time/DateTimeException;java/time/DayOfWeek;java/time/Duration;java/time/Instant;java/time/LocalDate;java/time/LocalDateTime;java/time/LocalTime;java/time/Month;java/time/Year;java/time/ZoneId;java/time/ZoneOffset;java/time/chrono/ChronoLocalDate;java/time/chrono/ChronoLocalDateTime;java/time/format/DateTimeFormatter;java/time/temporal/ChronoUnit;java/time/temporal/Temporal;java/time/temporal/TemporalAccessor;java/time/temporal/TemporalUnit;java/time/zone/ZoneRules;java/util/TimeZone;picodroid/net/HttpURLConnection;picodroid/net/HttpInputStream;picodroid/net/HttpOutputStream;picodroid/net/URL;picodroid/net/ssl/HttpsURLConnection;picodroid/net/Socket;picodroid/net/SocketInputStream;picodroid/net/SocketOutputStream;java/io/Reader;java/io/Writer;java/io/InputStreamReader;java/io/BufferedReader;java/io/OutputStreamWriter;java/io/PrintWriter;picodroid/net/ServerSocket;picodroid/net/DatagramSocket;picodroid/net/DatagramPacket;picodroid/net/InetAddress;picodroid/concurrent/ThreadPoolExecutor;picodroid/concurrent/FutureTask;picodroid/concurrent/ExecutorService;picodroid/concurrent/Future;picodroid/concurrent/Callable;picodroid/concurrent/TimeUnit;picodroid/concurrent/AtomicInteger;picodroid/concurrent/AtomicLong;picodroid/concurrent/AtomicBoolean;picodroid/concurrent/AtomicReference;picodroid/concurrent/CountDownLatch;picodroid/net/ConnectivityManager;picodroid/net/LinkAddress;picodroid/net/LinkProperties;picodroid/net/Network;picodroid/net/NetworkCapabilities;picodroid/net/NetworkRequest;picodroid/net/wifi/WifiManager;picodroid/net/wifi/ScanResult;picodroid/net/wifi/WifiInfo;picodroid/net/wifi/WifiConfiguration;picodroid/net/wifi/SupplicantState;picodroid/media/ToneGenerator;picodroid/media/AudioManager;picodroid/app/Fragment;picodroid/app/FragmentManager;picodroid/app/FragmentTransaction;picodroid/app/FragmentFactory;picodroid/widget/ViewPager2;picodroid/widget/FragmentStateAdapter;picodroid/concurrent/ScheduledExecutorService;picodroid/concurrent/ScheduledFuture;picodroid/concurrent/ScheduledFutureTask;picodroid/concurrent/MainScheduledExecutor;picodroid/concurrent/ScheduledThreadPoolExecutor;picodroid/concurrent/ScheduledThreadPoolExecutor$Task;picodroid/net/SntpClient;picodroid/widget/Toolbar;picodroid/app/ActionBar"
+framework_class_excludes = "java/time/DateTimeException;java/time/DayOfWeek;java/time/Duration;java/time/Instant;java/time/LocalDate;java/time/LocalDateTime;java/time/LocalTime;java/time/Month;java/time/Year;java/time/ZoneId;java/time/ZoneOffset;java/time/chrono/ChronoLocalDate;java/time/chrono/ChronoLocalDateTime;java/time/format/DateTimeFormatter;java/time/temporal/ChronoUnit;java/time/temporal/Temporal;java/time/temporal/TemporalAccessor;java/time/temporal/TemporalUnit;java/time/zone/ZoneRules;java/util/TimeZone;java/net/HttpURLConnection;java/net/HttpInputStream;java/net/HttpOutputStream;java/net/URL;java/net/URLConnection;java/net/SocketAddress;java/net/InetSocketAddress;javax/net/ssl/HttpsURLConnection;java/net/Socket;java/net/SocketInputStream;java/net/SocketOutputStream;java/io/Reader;java/io/Writer;java/io/InputStreamReader;java/io/BufferedReader;java/io/OutputStreamWriter;java/io/PrintWriter;java/net/ServerSocket;java/net/DatagramSocket;java/net/DatagramPacket;java/net/InetAddress;java/util/concurrent/Executors;java/util/concurrent/ThreadPoolExecutor;java/util/concurrent/FutureTask;java/util/concurrent/TimeUnit;java/util/concurrent/atomic/AtomicInteger;java/util/concurrent/atomic/AtomicLong;java/util/concurrent/atomic/AtomicBoolean;java/util/concurrent/atomic/AtomicReference;java/util/concurrent/CountDownLatch;picodroid/net/ConnectivityManager;picodroid/net/LinkAddress;picodroid/net/LinkProperties;picodroid/net/Network;picodroid/net/NetworkCapabilities;picodroid/net/NetworkRequest;picodroid/net/wifi/WifiManager;picodroid/net/wifi/ScanResult;picodroid/net/wifi/WifiInfo;picodroid/net/wifi/WifiConfiguration;picodroid/net/wifi/SupplicantState;picodroid/media/ToneGenerator;picodroid/media/AudioManager;picodroid/app/Fragment;picodroid/app/FragmentManager;picodroid/app/FragmentTransaction;picodroid/app/FragmentFactory;picodroid/widget/ViewPager2;picodroid/widget/FragmentStateAdapter;picodroid/concurrent/ScheduledFutureTask;picodroid/concurrent/MainScheduledExecutor;java/util/concurrent/ScheduledThreadPoolExecutor;java/util/concurrent/ScheduledThreadPoolExecutor$Task;picodroid/net/SntpClient;picodroid/widget/Toolbar;picodroid/app/ActionBar"
 
 # Background pool: two workers with 8 KB stacks where the default is four with
 # 4 KB. The same 16 KB of the arena, and a worker can then write a file:

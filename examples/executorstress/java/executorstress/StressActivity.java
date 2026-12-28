@@ -2,7 +2,7 @@
 package executorstress;
 
 import picodroid.app.Activity;
-import picodroid.concurrent.Executors;
+import picodroid.concurrent.AppExecutors;
 import picodroid.os.Bundle;
 import picodroid.os.Runtime;
 import picodroid.util.Log;
@@ -23,7 +23,7 @@ public class StressActivity extends Activity {
     // The lambda and its captured box live only in the main-queue word once
     // this method returns.
     final Integer capture = Integer.valueOf(10_000 + id);
-    Executors.mainExecutor()
+    AppExecutors.mainExecutor()
         .execute(
             () -> {
               ran = ran + 1;

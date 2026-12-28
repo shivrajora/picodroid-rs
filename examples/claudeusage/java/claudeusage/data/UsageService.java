@@ -3,11 +3,11 @@ package claudeusage.data;
 
 import claudeusage.BuildConfig;
 import claudeusage.util.TimeFormat;
+import java.util.concurrent.Executor;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import picodroid.app.Service;
-import picodroid.concurrent.Executor;
-import picodroid.concurrent.Executors;
-import picodroid.concurrent.ScheduledExecutorService;
-import picodroid.concurrent.TimeUnit;
+import picodroid.concurrent.AppExecutors;
 import picodroid.content.Context;
 import picodroid.content.Intent;
 import picodroid.content.SharedPreferences;
@@ -144,7 +144,7 @@ public final class UsageService extends Service implements UsageRepository.Polle
   // ── Main thread only ───────────────────────────────────────────────────────
 
   /** Samples the trend; a task on the main thread, so it costs no stack of its own. */
-  private final ScheduledExecutorService scheduler = Executors.mainScheduledExecutor();
+  private final ScheduledExecutorService scheduler = AppExecutors.mainScheduledExecutor();
 
   private UsageSnapshot snapshot;
   private LinkState linkState = LinkState.JOINING;

@@ -107,16 +107,16 @@ new Thread(() -> {
 }).start();
 ```
 
-`Thread.sleep(long)` is interruptible and throws `InterruptedException` like Android's; `SystemClock.sleep(int)` sleeps through interrupts, also like Android's. To hop threads use `View.post(Runnable)` or `Context.getMainExecutor().execute(Runnable)` for the main thread, as on Android, and `Executors.backgroundExecutor().execute(Runnable)` for the pool — each runs as soon as its queue drains and has no delay overload.
+`Thread.sleep(long)` is interruptible and throws `InterruptedException` like Android's; `SystemClock.sleep(int)` sleeps through interrupts, also like Android's. To hop threads use `View.post(Runnable)` or `Context.getMainExecutor().execute(Runnable)` for the main thread, as on Android, and `AppExecutors.backgroundExecutor().execute(Runnable)` for the pool — each runs as soon as its queue drains and has no delay overload.
 
-For "do X in 500 ms" and "do X every second" use the JDK's `ScheduledExecutorService`, which is the delayed-work API here in place of `Handler.postDelayed` and `Timer`. `Executors.mainScheduledExecutor()` is the one whose tasks run on the main thread and may touch views:
+For "do X in 500 ms" and "do X every second" use the JDK's `ScheduledExecutorService`, which is the delayed-work API here in place of `Handler.postDelayed` and `Timer`. `AppExecutors.mainScheduledExecutor()` is the one whose tasks run on the main thread and may touch views:
 
 ```java
-import picodroid.concurrent.Executors;
-import picodroid.concurrent.ScheduledExecutorService;
-import picodroid.concurrent.TimeUnit;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+import picodroid.concurrent.AppExecutors;
 
-private final ScheduledExecutorService scheduler = Executors.mainScheduledExecutor();
+private final ScheduledExecutorService scheduler = AppExecutors.mainScheduledExecutor();
 
 scheduler.schedule(() -> status.setText("Saved"), 500, TimeUnit.MILLISECONDS);
 scheduler.scheduleAtFixedRate(this::onTick, 1, 1, TimeUnit.SECONDS);
@@ -128,7 +128,7 @@ public void onDestroy() {
 }
 ```
 
-Its single thread is the **main** thread: the frame tick posts each task when it is due, so a task may touch widgets and costs no thread stack, and a task that blocks stalls the UI. Deadlines are checked once per 16 ms frame, the runtime holds 16 scheduled tasks at a time, and nothing fires while the display is asleep. `testbench_rp2040` leaves the scheduled executor out of its framework (with `TimeUnit` and the `java.util.concurrent`-style pools), so on that board delayed work is still a `Thread` that sleeps and then posts. See [`examples/executordemo/`](https://github.com/shivrajora/picodroid-rs/tree/main/examples/executordemo).
+Its single thread is the **main** thread: the frame tick posts each task when it is due, so a task may touch widgets and costs no thread stack, and a task that blocks stalls the UI. Deadlines are checked once per 16 ms frame, the runtime holds 16 scheduled tasks at a time, and nothing fires while the display is asleep. `testbench_rp2040` leaves the scheduled executor out of its framework (with `TimeUnit` and the `java.util.concurrent` pools), so on that board delayed work is still a `Thread` that sleeps and then posts. See [`examples/executordemo/`](https://github.com/shivrajora/picodroid-rs/tree/main/examples/executordemo).
 
 For animation, use `view.animate()` ([ViewPropertyAnimator](/api/ui/)): `setDuration`, `setInterpolator`, and `withEndAction(Runnable)` for "do X after the animation" — the end action runs on the main thread.
 
@@ -206,19 +206,19 @@ Why: the missing-glyph placeholder renders `□` for any codepoint outside the s
 
 Symptom: an `https://` request throws `SSLHandshakeException: wall clock not set…`, or `UnsupportedOperationException` on a board built without TLS.
 
-`https` URLs work on every board built with `has_tls = true` — the RP2350 WiFi boards. `URL.openConnection()` returns a `picodroid.net.ssl.HttpsURLConnection` and `connect()` runs a TLS 1.3 handshake that checks the certificate's validity against the wall clock. There is no battery-backed clock; the platform's time service sets it from `pool.ntp.org` seconds after the link comes up, and a handshake that gets there first waits up to 8 s for it. The exception therefore means the network has no route to the pool (a LAN without internet, UDP 123 filtered), or automatic time was turned off in Settings → Date & time. An app on such a network sets the clock itself, from whatever it trusts:
+`https` URLs work on every board built with `has_tls = true` — the RP2350 WiFi boards. `URL.openConnection()` returns a `javax.net.ssl.HttpsURLConnection` and `connect()` runs a TLS 1.3 handshake that checks the certificate's validity against the wall clock. There is no battery-backed clock; the platform's time service sets it from `pool.ntp.org` seconds after the link comes up, and a handshake that gets there first waits up to 8 s for it. The exception therefore means the network has no route to the pool (a LAN without internet, UDP 123 filtered), or automatic time was turned off in Settings → Date & time. An app on such a network sets the clock itself, from whatever it trusts:
 
 ```java
 import javax.net.ssl.SSLHandshakeException;
-import picodroid.net.HttpURLConnection;
-import picodroid.net.URL;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import picodroid.os.SystemClock;
 
 // On a network with no route to the pool: anchor the clock from a server of your own, once.
 if (System.currentTimeMillis() < 978_307_200_000L) {   // before 2001: never set this boot
   SystemClock.setCurrentTimeMillis(epochMillisFromYourServer);
 }
-HttpURLConnection c = new URL("https://api.example.com/v1/x").openConnection();
+HttpURLConnection c = (HttpURLConnection) new URL("https://api.example.com/v1/x").openConnection();
 c.setConnectTimeout(10000);
 c.setReadTimeout(10000);
 try {
@@ -235,7 +235,7 @@ Why, and what it costs:
 - The chain is verified against a root store compiled into the firmware; an app cannot add a root or loosen the check, so a server under a private CA is refused (`not issued by a known root`).
 - A handshake takes 1.1–2.0 s on the RP2350 (measured on `pico_display2_w`; an RSA chain is the slow end) and runs on a task of its own with a 40 KB stack taken from the heap arena for the length of the handshake. `connect()` blocks its caller meanwhile, so never call it on the main thread, and leave the arena room for that transient.
 - A board built without `has_tls` throws `UnsupportedOperationException` from `connect()`. `testbench_rp2040` has neither TLS nor the networking classes.
-- As before: only `GET`, `POST`, and `PUT` are supported — any other method throws `UnsupportedOperationException("method not supported: ...")`. For POST/PUT you must call `setDoOutput(true)` and `setFixedLengthStreamingMode(n)`, or `connect()` throws `IllegalStateException`. `Connection: close` is always sent (one connection per request). Timeouts default to infinite: set `setConnectTimeout` / `setReadTimeout`, which throw `SocketTimeoutException` on expiry.
+- As before: only `GET`, `POST`, and `PUT` are supported — any other method throws `ProtocolException`. For POST/PUT you must call `setDoOutput(true)` and `setFixedLengthStreamingMode(n)`, or `connect()` throws `IllegalStateException`. `Connection: close` is always sent (one connection per request). Timeouts default to infinite: set `setConnectTimeout` / `setReadTimeout`, which throw `SocketTimeoutException` on expiry.
 
 See [HTTPS](/api/networking/#https).
 
@@ -395,7 +395,7 @@ The simulator's pool is the board's `lv_mem_kb` × 1.6 (its pointers are twice a
 
 ## Other things to watch
 
-- **`testbench_rp2040` runs a subset.** Its framework leaves out Fragments and `ViewPager2`, `Canvas` / `onDraw`, `java.time`, `picodroid.json`, `picodroid.protobuf`, `picodroid.media`, the scheduled executor and the `java.util.concurrent`-style pools, and all of `picodroid.net` except `NetworkInfo` (so no sockets, HTTP or TLS). Build with the board named — `./scripts/build-apk.sh --app myapp --board testbench_rp2040` — and the API contract check rejects an app that uses one of them at build time instead of on the device.
+- **`testbench_rp2040` runs a subset.** Its framework leaves out Fragments and `ViewPager2`, `Canvas` / `onDraw`, `java.time`, `org.json`, `picodroid.protobuf`, `picodroid.media`, the scheduled executor and the `java.util.concurrent` pools, and all of `java.net` and `picodroid.net` except `NetworkInfo` (so no sockets, HTTP or TLS). Build with the board named — `./scripts/build-apk.sh --app myapp --board testbench_rp2040` — and the API contract check rejects an app that uses one of them at build time instead of on the device.
 - **A stale widget handle is a no-op, not a crash.** A call on a view whose widget was already freed (`close()`, `removeView`, a Fragment's `onDestroyView`) resolves to nothing on a device: every handle carries the generation of its slot, so a stale one is detected instead of followed. The simulator's handle sanitizer, on by default, stops the run with a backtrace at the same call, which is where to fix it.
 - **Containers are flat.** `LinearLayout`, `FrameLayout` and `RadioGroup` have no background, border, corner radius or padding until you set one, as on Android. Give a card its look with a `GradientDrawable` ([theming](/guides/theming/)).
 - **A swipe goes to the nearest view with a listener.** A swipe that starts on a view, or on a child without a swipe listener of its own, reaches that view's `OnSwipeListener`; a child that has one keeps the swipe, as on Android. A pull-down inside a `SwipeRefreshLayout` goes to the layout first.

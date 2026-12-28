@@ -9,9 +9,9 @@ import claudeusage.proto.Window;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.ConnectException;
+import java.net.HttpURLConnection;
 import java.net.SocketTimeoutException;
-import picodroid.net.HttpURLConnection;
-import picodroid.net.URL;
+import java.net.URL;
 import picodroid.protobuf.InvalidProtocolBufferException;
 import picodroid.util.Log;
 
@@ -49,7 +49,7 @@ public final class UsageFetcher {
   static LinkState fetch(String url, UsageSnapshot out) {
     HttpURLConnection conn = null;
     try {
-      conn = new URL(url).openConnection();
+      conn = (HttpURLConnection) new URL(url).openConnection();
       conn.setConnectTimeout(TIMEOUT_MS);
       conn.setReadTimeout(TIMEOUT_MS);
       conn.setRequestProperty("Accept", ACCEPT);

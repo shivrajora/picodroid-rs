@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! Native implementations for picodroid.net.HttpURLConnection / HttpInputStream
+//! Native implementations for java.net.HttpURLConnection / HttpInputStream
 //! / HttpOutputStream.
 //!
 //! The Java class is a thin shim; all protocol logic lives here.  An

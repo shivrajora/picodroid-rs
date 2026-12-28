@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! Fixed-size worker pool backing `picodroid.concurrent.Executors`.
+//! Fixed-size worker pool backing `java.util.concurrent.Executors`.
 //!
 //! Workers block on a shared queue of `Runnable` obj_refs and run each item
 //! against the shared class set and heap (`crate::boot`), so app code can run
@@ -7,7 +7,7 @@
 //!
 //! # Where the worker body lives
 //!
-//! The loop that pulls an item and invokes `Executors.dispatchRunnable` is
+//! The loop that pulls an item and invokes `AppExecutors.dispatchRunnable` is
 //! [`crate::bg_worker`]; this module owns the queue and the spawning. The
 //! body is installed via [`set_worker_body`] and pulls work with
 //! [`recv_work`], so the loop keeps its per-worker native handler across
@@ -159,7 +159,7 @@ pub fn submit(obj_ref: u16) -> bool {
 /// Discard every queued Runnable. Called on a PDB app reload next to the
 /// heap reset: the queue words are object indices into the *previous* app's
 /// heap, and a worker draining them against the new heap would dispatch
-/// `Executors.dispatchRunnable` on whatever now lives at that index.
+/// `AppExecutors.dispatchRunnable` on whatever now lives at that index.
 /// Returns the number dropped.
 pub fn drain() -> usize {
     let Some(q) = queue() else {

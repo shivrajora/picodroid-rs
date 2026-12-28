@@ -124,7 +124,7 @@ pub const CONTRACT_HINTS: &[(&str, &str, &str)] = &[
     (
         "java/util/concurrent/*",
         "",
-        "use picodroid.concurrent.* (ExecutorService, Future, atomics, CountDownLatch, TimeUnit)",
+        "not served; ExecutorService, Future, the scheduled executors, atomics, CountDownLatch and TimeUnit are",
     ),
     ("java/lang/Math", "random", "use java.util.Random"),
     (
@@ -140,12 +140,12 @@ pub const CONTRACT_HINTS: &[(&str, &str, &str)] = &[
     (
         "java/io/FileReader",
         "",
-        "no FileReader — wrap picodroid.io.FileInputStream in an InputStreamReader",
+        "no FileReader — wrap java.io.FileInputStream in an InputStreamReader",
     ),
     (
         "java/io/FileWriter",
         "",
-        "no FileWriter — wrap picodroid.io.FileOutputStream in an OutputStreamWriter",
+        "no FileWriter — wrap java.io.FileOutputStream in an OutputStreamWriter",
     ),
 ];
 

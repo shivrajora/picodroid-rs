@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package bootcount;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import picodroid.app.Application;
-import picodroid.io.File;
-import picodroid.io.FileInputStream;
-import picodroid.io.FileOutputStream;
 import picodroid.util.Log;
 
 public class BootCount extends Application {
@@ -26,10 +26,11 @@ public class BootCount extends Application {
       return 0;
     }
     byte[] buf = new byte[4];
-    FileInputStream in = new FileInputStream(f);
-    int n = in.read(buf);
-    in.close();
-    if (n < 4) {
+    try (FileInputStream in = new FileInputStream(f)) {
+      if (in.read(buf) < 4) {
+        return 0;
+      }
+    } catch (IOException e) {
       return 0;
     }
     return (buf[0] & 0xff)

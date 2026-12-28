@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! Shared helper functions for picodroid.net native methods.
+//! Shared helper functions for the networking natives.
 
 use alloc::format;
 use core::ffi::c_void;

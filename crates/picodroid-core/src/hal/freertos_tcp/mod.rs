@@ -563,7 +563,7 @@ impl HalNet for FreeRtosTcpNet {
 
     /// Get the assigned IP address (from DHCP or static config), in the
     /// picodroid HAL convention (MSB = first octet) — matching the sim HAL
-    /// and `picodroid.net.InetAddress`.
+    /// and `java.net.InetAddress`.
     fn get_ip_address() -> u32 {
         FreeRTOS_GetIPAddress().swap_bytes()
     }

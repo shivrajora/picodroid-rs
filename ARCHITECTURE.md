@@ -105,7 +105,7 @@ The workspace members are `platforms/rp`, the crates under `crates/`, and the ho
 | `pd-lvgl-sys` | [`crates/pd-lvgl-sys/`](crates/pd-lvgl-sys/) | Hand-written `no_std` LVGL v9.6 bindings plus the build of the vendored C sources, configured per board. |
 | `pd-drivers` | [`crates/pd-drivers/`](crates/pd-drivers/) | `embedded-hal` drivers: ST7789 / ST7796 panels, XPT2046 and GT911 touch, BME688 and LTR559 sensors. |
 | `pd-codec` | [`crates/pd-codec/`](crates/pd-codec/) | The pure decoders core trusts without the platform behind them: the SNTP reply, the `/system/{wifi,time,serial}` records, the app storage path map, the compiled-layout node reader. `no_std`, no statics; re-exported under their old core paths, fuzzed from `crates/fuzz-targets`. |
-| `pd-json` | [`crates/pd-json/`](crates/pd-json/) | Bounded `no_std` + `alloc` JSON tree: parser, capped node pool, serializer. Behind `picodroid.json`. |
+| `pd-json` | [`crates/pd-json/`](crates/pd-json/) | Bounded `no_std` + `alloc` JSON tree: parser, capped node pool, serializer. Behind `org.json`. |
 | `pd-pdb` | [`crates/pd-pdb/`](crates/pd-pdb/) | The device half of PDBP, the debug bridge: frame resync, dispatch, CRC checks and the answers, generic over the byte pipe, the installer's seams, the task-statistics source and a `PdbDevice` the firmware implements. `no_std`, no `unsafe`; fuzzed as `pdb_stream`. |
 | `pd-protobuf` | [`crates/pd-protobuf/`](crates/pd-protobuf/) | micropb's stream traits over the JVM array heap and the one-value cursor operations behind `picodroid.protobuf`'s `CodedInputStream` / `CodedOutputStream` natives. `no_std`, no `unsafe`; fuzzed as `protobuf`. |
 | `pd-tls` | [`crates/pd-tls/`](crates/pd-tls/) | TLS 1.3 client pieces: the compiled-in trust store, the certificate verifier, a session over any `embedded-io` socket, the handshake RNG. Behind `has_tls`. |
@@ -156,7 +156,7 @@ Since the family-neutral extraction the tree is two-layered: `platforms/rp/` hol
 | [`lifecycle/`](crates/picodroid-core/src/lifecycle/) | Application/Activity lifecycle: the run loops (`mod.rs`), the back stack (`activity_stack.rs`), widget event dispatch (`widget_events.rs`), touch/key input (`input.rs`), alarm delivery (`alarm_events.rs`) |
 | [`graphics/`](crates/picodroid-core/src/graphics/) | Widget set: backend-neutral surface + LVGL implementation |
 | [`drivers`](crates/pd-drivers/src/) | Re-export of the `pd-drivers` crate: chip-agnostic device drivers over `embedded-hal` (ST7789, ST7796, XPT2046, GT911, BME688, LTR559) |
-| [`net/`](crates/picodroid-core/src/net/) | `picodroid.net` native implementations (sockets, HTTP, `NetworkInfo`) |
+| [`net/`](crates/picodroid-core/src/net/) | `java.net` and `picodroid.net` native implementations (sockets, HTTP, `NetworkInfo`) |
 | [`os/`](crates/picodroid-core/src/os/) | `picodroid.os` natives (`SystemClock`) |
 | [`pio/`](crates/picodroid-core/src/pio/) | Peripheral I/O natives (GPIO, I2C, SPI, UART, PWM, ADC) |
 | [`executors/`](crates/picodroid-core/src/executors/) | Java executors: main-thread FIFO + background worker pool |

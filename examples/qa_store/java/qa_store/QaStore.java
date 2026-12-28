@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package qa_store;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileNotFoundException;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.Map;
 import picodroid.app.Application;
 import picodroid.content.SharedPreferences;
-import picodroid.io.File;
-import picodroid.io.FileInputStream;
-import picodroid.io.FileOutputStream;
 import picodroid.os.StatFs;
 import picodroid.util.Log;
 
@@ -67,6 +68,15 @@ public class QaStore extends Application {
       Log.i(TAG, "=== ALL PASSED ===");
     } else {
       Log.i(TAG, "=== FAILED: " + failed + " failed, " + crashed + " crashed ===");
+    }
+  }
+
+  /** Whether {@code path} opens for reading; a path that does not throws from the constructor. */
+  static boolean opens(String path) throws IOException {
+    try (FileInputStream in = new FileInputStream(path)) {
+      return true;
+    } catch (FileNotFoundException e) {
+      return false;
     }
   }
 
@@ -293,10 +303,8 @@ public class QaStore extends Application {
       }
       check("byte-at-a-time read", count == 100 && sum == expected);
     }
-    FileInputStream missing = new FileInputStream("/missing.txt");
     byte[] buf = new byte[4];
-    check("read missing file -1", missing.read(buf) == -1 && missing.available() == 0);
-    missing.close();
+    check("open of a missing file throws", !opens("/missing.txt"));
     boolean ioobe = false;
     try (FileInputStream in = new FileInputStream("/t.txt")) {
       in.read(buf, 2, 4);
@@ -321,10 +329,20 @@ public class QaStore extends Application {
     twice.close();
     twice.close();
     check("close twice harmless", new File("/t.txt").length() == 3);
-    FileInputStream dirStream = new FileInputStream("/");
-    int dn = dirStream.read(buf);
-    check("read on a directory is -1", dn == -1);
-    dirStream.close();
+    check("open of a directory throws", !opens("/"));
+    boolean refused = false;
+    try {
+      new FileOutputStream("/nodir/x.txt").close();
+    } catch (FileNotFoundException e) {
+      refused = true;
+    }
+    check("create under a missing directory throws", refused && !new File("/nodir/x.txt").exists());
+    new FileOutputStream("/new.txt", true).close();
+    check("opening for append creates", new File("/new.txt").isFile());
+    File child = new File(new File("/"), "new.txt");
+    check("File(File, String)", child.getPath().equals("/new.txt") && child.delete());
+    check("File(String, String)", new File("/a/", "b").getPath().equals("/a/b"));
+    check("File.toString", child.toString().equals("/new.txt"));
     check("delete t", new File("/t.txt").delete());
   }
 

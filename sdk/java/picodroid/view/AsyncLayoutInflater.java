@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package picodroid.view;
 
-import picodroid.concurrent.Executor;
-import picodroid.concurrent.Executors;
+import java.util.concurrent.Executor;
+import picodroid.concurrent.AppExecutors;
 import picodroid.content.Context;
 import picodroid.os.SystemClock;
 
@@ -61,13 +61,13 @@ public final class AsyncLayoutInflater {
     if (callback == null) {
       throw new NullPointerException("callback argument may not be null!");
     }
-    Executors.mainExecutor().execute(new Request(mContext, resid, parent, callback));
+    AppExecutors.mainExecutor().execute(new Request(mContext, resid, parent, callback));
   }
 
   /** One inflation: the main-queue task that runs its slices and then its callback. */
   private static final class Request implements Runnable {
     private final LayoutInflater inflater;
-    private final Executor main = Executors.mainExecutor();
+    private final Executor main = AppExecutors.mainExecutor();
     private final int resid;
     private final ViewGroup parent;
     private final OnInflateFinishedListener callback;

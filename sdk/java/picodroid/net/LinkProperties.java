@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package picodroid.net;
 
+import java.net.InetAddress;
 import java.util.ArrayList;
 import java.util.List;
 

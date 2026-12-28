@@ -640,9 +640,9 @@ You don't edit `board.toml` to write an app, but it determines what your app can
 | `soft_nav` | bool | no | For a touchscreen board with no button: the framework draws a round BACK (tap) / HOME (hold) control in the bottom-left corner of the window, and `input keyevent` can send any key. Needs `[touch]`. The testbenches set it; a new touch board declares a `[[button]]` instead. |
 | `home_hold_ms` | int | no | How long BACK (or the soft-nav control) is held for HOME on a board with no HOME key; default 1000, allowed 500–5000. |
 | `handle_slots` | int | no | Size of the LVGL object handle table (default 256). Must be a power of two between 32 and 4096. |
-| `has_json` | bool | no | If `true`, ships `picodroid.json` (`JSONObject`/`JSONArray`/`JSONException` and the native node pool behind them). Off by default: a board that leaves it off drops those classes from its embedded SDK and compiles the parser out, and apps built for it fail the API contract if they reference them. |
+| `has_json` | bool | no | If `true`, ships `org.json` (`JSONObject`/`JSONArray`/`JSONException` and the native node pool behind them). Off by default: a board that leaves it off drops those classes from its embedded SDK and compiles the parser out, and apps built for it fail the API contract if they reference them. |
 | `has_protobuf` | bool | no | If `true`, ships `picodroid.protobuf` (`CodedInputStream`/`CodedOutputStream`/`MessageLite`/`WireFormat`/`InvalidProtocolBufferException` and the native wire codec behind them). Off by default, like `has_json`: a board that leaves it off drops those classes from its embedded SDK and compiles the codec out, and apps built for it fail the API contract if they reference them. |
-| `has_tls` | bool | no | If `true`, ships HTTPS: `picodroid.net.ssl.HttpsURLConnection` over the `pd-tls` client. Off by default. The board's Cargo feature must forward `picodroid-core/tls`, and the build checks the two agree. On for every RP2350 WiFi board. |
+| `has_tls` | bool | no | If `true`, ships HTTPS: `javax.net.ssl.HttpsURLConnection` over the `pd-tls` client. Off by default. The board's Cargo feature must forward `picodroid-core/tls`, and the build checks the two agree. On for every RP2350 WiFi board. |
 | `has_canvas` | bool | no | On unless set to `false`. `false` drops `View.onDraw(Canvas)`: the `Canvas` and `Paint` classes, their natives and the display list, about 16 KB of flash. `testbench_rp2040` sets it. |
 | `framework_class_excludes` | list | no | Framework classes to leave out of this board's embedded SDK, to save flash. Classes owned by a feature switch (`has_json`, `has_protobuf`, `has_canvas`) are added automatically; listing one by hand while the switch is on fails the build. |
 | `max_installed_apps` | int | no | Package-directory capacity, 1..=64 (MCU default 1 = a single-app board; the RP2350 boards set 8, `pico_touch_kit` 16). Above 1 the build emits `has_multi_app` and the debug bridge gains `list`/`uninstall`. |
@@ -724,7 +724,7 @@ Each entry here becomes a `Sensor` visible to [`SensorManager`](/api/sensors/).
 
 Declaring this section enables [`picodroid.media.ToneGenerator`](/api/media/)
 on the board. Omit it and the SDK classes still ship — they are not board-excluded
-the way `picodroid.json` is — but every method becomes a safe no-op, with
+the way `org.json` is — but every method becomes a safe no-op, with
 `startTone` returning `false`. An app therefore runs unmodified on a board with
 no buzzer and simply stays quiet.
 
@@ -800,7 +800,7 @@ All keys optional; defaults in parentheses.
 | `stack_bytes` | int | Per-worker stack in bytes (6144, which is also the minimum the build accepts). A job that calls a native from a couple of Java calls deep needs that much: the settings app's Storage screen, which counts each package's data on a worker, measured 4,088 B, and the Enviro W's NTP/weather job 4,712 B. The framework puts file writes on a worker itself (`SharedPreferences.apply()`), which overflowed a 4 KB stack on `testbench_rp2040`; that board runs two workers at 8192 in the RAM four at 4096 took. The stacks come out of the FreeRTOS arena. A job that fetches over `https` also runs the TLS record layer on the worker (the handshake has a task of its own): the software AES key schedule on top of the interpreter's frames hard-faulted a 6 KB worker; `pico_enviro_mon_w` runs 8 KB. |
 | `queue_depth` | int | Shared job queue depth (32). |
 
-Surfaced via [`Executors.backgroundExecutor()`](/api/system/#picodroidconcurrentexecutors).
+Surfaced via [`AppExecutors.backgroundExecutor()`](/api/system/#picodroidconcurrentappexecutors).
 
 ### `[jvm]` — optional CPU↔memory tradeoff knobs
 

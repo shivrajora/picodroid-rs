@@ -3,11 +3,14 @@ package weather;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import javax.net.ssl.SSLHandshakeException;
+import org.json.JSONException;
 import picodroid.app.Activity;
-import picodroid.concurrent.Executors;
-import picodroid.concurrent.ScheduledExecutorService;
-import picodroid.concurrent.TimeUnit;
+import picodroid.concurrent.AppExecutors;
 import picodroid.content.Context;
 import picodroid.graphics.Color;
 import picodroid.graphics.drawable.GradientDrawable;
@@ -15,11 +18,8 @@ import picodroid.hardware.Sensor;
 import picodroid.hardware.SensorEvent;
 import picodroid.hardware.SensorEventListener;
 import picodroid.hardware.SensorManager;
-import picodroid.json.JSONException;
 import picodroid.net.ConnectivityManager;
-import picodroid.net.HttpURLConnection;
 import picodroid.net.Network;
-import picodroid.net.URL;
 import picodroid.os.Bundle;
 import picodroid.os.SystemClock;
 import picodroid.util.Log;
@@ -169,7 +169,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     setStatus(getString(R.string.status_connecting));
     connectivity = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
     connectivity.registerDefaultNetworkCallback(networkCallback);
-    timer = Executors.mainScheduledExecutor();
+    timer = AppExecutors.mainScheduledExecutor();
     timer.scheduleAtFixedRate(() -> refresh(), REFRESH_MINUTES, REFRESH_MINUTES, TimeUnit.MINUTES);
   }
 
@@ -434,7 +434,7 @@ public class MainActivity extends Activity implements SensorEventListener {
   }
 
   private static String get(String url) throws IOException {
-    HttpURLConnection c = new URL(url).openConnection();
+    HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
     try {
       c.setConnectTimeout(TIMEOUT_MS);
       c.setReadTimeout(TIMEOUT_MS);

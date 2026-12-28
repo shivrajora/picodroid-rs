@@ -37,7 +37,7 @@ hot_ram_kb = 60
 max_installed_apps = 8
 app_region_kb = 1024
 fs_kb = 512
-# picodroid.json (JSONObject/JSONArray, native node pool). Off by default;
+# org.json (JSONObject/JSONArray, native node pool). Off by default;
 # on here because the 2816K program region has the room. See
 # framework_class_excludes in the porting guide for what "off" drops.
 has_json = true

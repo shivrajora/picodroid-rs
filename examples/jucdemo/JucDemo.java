@@ -4,30 +4,31 @@ package jucdemo;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CancellationException;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 import picodroid.app.Application;
-import picodroid.concurrent.AtomicBoolean;
-import picodroid.concurrent.AtomicInteger;
-import picodroid.concurrent.AtomicLong;
-import picodroid.concurrent.AtomicReference;
-import picodroid.concurrent.CountDownLatch;
-import picodroid.concurrent.ExecutorService;
-import picodroid.concurrent.Executors;
-import picodroid.concurrent.Future;
-import picodroid.concurrent.ScheduledExecutorService;
-import picodroid.concurrent.ScheduledFuture;
-import picodroid.concurrent.TimeUnit;
+import picodroid.concurrent.AppExecutors;
 import picodroid.os.SystemClock;
 import picodroid.util.Log;
 
 /**
- * End-to-end checks of the {@code java.util.concurrent} core set in {@code picodroid.concurrent}:
- * fixed and single-thread pools, {@code submit}/{@code Future.get} (plain, timed, cancelled,
- * failed), shutdown/awaitTermination/rejection, the atomics under contention, CountDownLatch, and
- * the scheduled executor that runs on a thread of its own. Logs one PASS/FAIL line per check and
- * {@code === PASSED ===} when all hold.
+ * End-to-end checks of the {@code java.util.concurrent} core set: fixed and single-thread pools,
+ * {@code submit}/{@code Future.get} (plain, timed, cancelled, failed),
+ * shutdown/awaitTermination/rejection, the atomics under contention, CountDownLatch, and the
+ * scheduled executor that runs on a thread of its own. Logs one PASS/FAIL line per check and {@code
+ * === PASSED ===} when all hold.
  */
 public class JucDemo extends Application {
   private static final String TAG = "JucDemo";
@@ -290,6 +291,6 @@ public class JucDemo extends Application {
 
     // shutdownNow(): the pending tasks are cancelled and handed back, on both schedulers.
     checkShutdownNow("its own thread", Executors.newSingleThreadScheduledExecutor());
-    checkShutdownNow("the main thread", Executors.mainScheduledExecutor());
+    checkShutdownNow("the main thread", AppExecutors.mainScheduledExecutor());
   }
 }

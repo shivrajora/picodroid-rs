@@ -291,12 +291,12 @@ On boards with hardware buttons, install `OnKeyListener`s to receive `KeyEvent`s
 
 ### Posting work between threads
 
-To run short-lived async work without spawning a dedicated `Thread`, use the executors in [api/system.md → Executors](/api/system/#picodroidconcurrentexecutors):
+To run short-lived async work without spawning a dedicated `Thread`, use the executors in [api/system.md → Executors](/api/system/#picodroidconcurrentappexecutors):
 
 ```java
-import picodroid.concurrent.Executors;
+import picodroid.concurrent.AppExecutors;
 
-Executors.backgroundExecutor().execute(() -> {
+AppExecutors.backgroundExecutor().execute(() -> {
     int value = readSensorBlocking();
     label.post(() -> label.setText("value=" + value));   // or getMainExecutor().execute(...)
 });
@@ -304,7 +304,7 @@ Executors.backgroundExecutor().execute(() -> {
 
 `backgroundExecutor()` runs on a shared worker pool (configurable in [`board.toml`](/reference/porting-guide/#boardtoml-reference)); `View.post` and `Context.getMainExecutor()` hop back to the UI thread, as on Android. Both are non-blocking and drop on queue saturation.
 
-For delayed or periodic work on the main thread — what `Handler.postDelayed` does on Android — use `Executors.mainScheduledExecutor()`; see [api/system.md → ScheduledExecutorService](/api/system/#delayed-and-periodic-work-scheduledexecutorservice). It is not on `testbench_rp2040`.
+For delayed or periodic work on the main thread — what `Handler.postDelayed` does on Android — use `AppExecutors.mainScheduledExecutor()`; see [api/system.md → ScheduledExecutorService](/api/system/#delayed-and-periodic-work-scheduledexecutorservice). It is not on `testbench_rp2040`.
 
 ## Porting to a New Platform
 

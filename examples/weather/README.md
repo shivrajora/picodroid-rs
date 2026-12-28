@@ -43,7 +43,7 @@ The defaults are San Mateo in degrees Celsius and km/h.
 
 - `HttpsURLConnection` from `URL.openConnection()`, a GET against a public
   RSA-rooted host (open-meteo's chain ends at ISRG Root X1).
-- `picodroid.json` over a reply with nested objects and arrays of numbers
+- `org.json` over a reply with nested objects and arrays of numbers
   (`timeformat=unixtime`, so every time is a `long`).
 - `View.onDraw(Canvas)`: the condition glyphs are circles, rounded rectangles
   and lines drawn at any size; the hourly strip and the seven-day list are one

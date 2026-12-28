@@ -279,7 +279,7 @@ pub trait NetLink {
     fn service(&mut self);
 }
 
-/// Persistent storage behind `picodroid.io.File` and friends.
+/// Persistent storage behind `java.io.File` and friends.
 ///
 /// Deliberately path-in / value-out with no handle type: LittleFS on the
 /// device wants a borrow of its filesystem for the duration of each

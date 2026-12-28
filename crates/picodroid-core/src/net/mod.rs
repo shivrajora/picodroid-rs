@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! picodroid.net — Java networking API native implementations.
+//! `java.net` and `picodroid.net`: the networking natives.
 
 pub mod datagram_socket;
 pub mod datagram_window;
