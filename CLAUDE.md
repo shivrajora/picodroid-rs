@@ -111,7 +111,7 @@ Commit messages carry no attribution footer (no `Co-Authored-By`, no "Generated 
 - **Edit only the files you own.** Shared hotspots get small, surgical edits after a re-read: the native registry and method tables, `sdk/class-names.tsv` / `member-names.tsv`, `hil-tests.conf`, `docs/README.md`, the baselines. Never `git add -A` (it stages a peer's work in progress); never `cargo fmt --all` over a peer's unformatted files; if a peer's edit breaks the build, wait, do not fix their files.
 - **The hook runs `main`'s scripts.** In a worktree a guard fixed on the branch is not enforced until it is merged; run the script by hand.
 - **Kill by exact name or pid**, never `pkill -f <pattern>` from a command line that mentions the pattern (it shoots your own shell, exit 144). Sims: `pkill -x picodroid` scoped to your tree; probes: `device-lock.sh release`.
-- **Detached work** (`setsid nohup … &`) outlives the session; a `run_in_background` task does not, and the 600 s tool timeout applies to it.
+- **Detached work** (a named `systemd-run --user` unit; the recipe is in `.claude/rules/bench.md`) outlives the session; a `run_in_background` task does not, and the 600 s tool timeout applies to it.
 
 ## 8. Shared bench: one lease per board
 
@@ -126,7 +126,7 @@ The bench is described by `~/.config/picodroid/fleet.conf` (format in `scripts/f
 ./scripts/fleet.sh discover                         # probes and boards on USB, with their positions
 ```
 
-Never `pkill -f probe-rs` (it kills any shell whose command line mentions it); `release` kills only the probe-rs on your board's probe. Overnight soaks launched with `setsid nohup` need a lease that outlives the session: `PICODROID_DEVICE_OWNER=soak ./scripts/device-lock.sh acquire --board X --pin` before the flash, `release` at teardown; one owner name per detached script, since `release` drops every slot that owner holds. The nightly `hil-fleet.sh` (from about 05:35) runs every board at once; each runner waits up to an hour for its board, then records a SKIP. `PICODROID_DEVICE_LOCK=0` bypasses the check (emergencies only).
+Never `pkill -f probe-rs` (it kills any shell whose command line mentions it); `release` kills only the probe-rs on your board's probe. Overnight soaks launched as a detached unit need a lease that outlives the session: `PICODROID_DEVICE_OWNER=soak ./scripts/device-lock.sh acquire --board X --pin` before the flash, `release` at teardown; one owner name per detached script, since `release` drops every slot that owner holds. The nightly `hil-fleet.sh` (from about 05:35) runs every board at once; each runner waits up to an hour for its board, then records a SKIP. `PICODROID_DEVICE_LOCK=0` bypasses the check (emergencies only).
 
 ## 9. Where things are tracked
 

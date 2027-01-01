@@ -6,6 +6,17 @@ one picks up. Routine handovers go here; a large one gets its own doc under `doc
 here. Keep entries to a few lines; the reasoning goes to [`decisions.md`](decisions.md), the
 ranked list to [`gaps.md`](gaps.md).
 
+## 2026-12-31 — captures clean up after themselves; detached jobs are systemd units
+
+- **Landed:** `sim-shot.sh` hung forever when `sim.sh` failed before opening the
+  control pipe, and left its Xvfb behind when killed (four had run since 2026-10-22). It now
+  reports a failed launch with the log tail, and TERM or KILL leaves no Xvfb, simulator or pipe.
+- The detached-work recipe (`.claude/rules/bench.md`) is a named `systemd-run --user` unit in
+  place of `setsid nohup`: one `systemctl --user stop` ends every child. Checked with a dummy
+  job, not yet with a soak on a board.
+- **Open:** a running simulator's process name is `Scheduler`, so the `pkill -x picodroid` that
+  `CLAUDE.md` and `.claude/rules/testing.md` recommend matches nothing.
+
 ## 2026-12-28 — before a 1.0: three fixes, and what a 1.0 would freeze
 
 - **Landed (branch `api-freeze`, five commits):**

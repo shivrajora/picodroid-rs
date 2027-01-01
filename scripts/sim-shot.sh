@@ -36,15 +36,50 @@ mkdir -p "$(dirname "$OUT")"
 # A display number nobody else is likely to hold; one Xvfb per run.
 DISP=":$((200 + RANDOM % 500))"
 FIFO="$(mktemp -u "${TMPDIR:-/tmp}/sim-shot-XXXXXX.fifo")"
+XPID="" SIMPID="" WATCHPID=""
+cleanup() {
+  trap - EXIT
+  exec 3>&-
+  [ -n "$WATCHPID" ] && kill "$WATCHPID" 2>/dev/null
+  if [ -n "$SIMPID" ]; then
+    # Children first: once sim.sh is gone they are reparented and -P finds nothing.
+    pkill -P "$SIMPID" 2>/dev/null
+    kill "$SIMPID" 2>/dev/null
+  fi
+  [ -n "$XPID" ] && kill "$XPID" 2>/dev/null
+  rm -f "$FIFO"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM HUP
 mkfifo "$FIFO"
-Xvfb "$DISP" -screen 0 1024x768x24 >/dev/null 2>&1 &
+# pdeathsig: a SIGKILL of this script (a tool timeout) runs no trap, and four Xvfb once
+# outlived their captures by ten weeks.
+setpriv --pdeathsig TERM Xvfb "$DISP" -screen 0 1024x768x24 >/dev/null 2>&1 &
 XPID=$!
 sleep 1
-PICODROID_SIM_CTRL_FIFO="$FIFO" DISPLAY="$DISP" "$SCRIPT_DIR/sim.sh" "${SIM_ARGS[@]}" > "$LOG" 2>&1 &
+PICODROID_SIM_CTRL_FIFO="$FIFO" DISPLAY="$DISP" \
+  setpriv --pdeathsig TERM "$SCRIPT_DIR/sim.sh" "${SIM_ARGS[@]}" > "$LOG" 2>&1 &
 SIMPID=$!
+# The open below blocks until the simulator opens its end. When sim.sh fails first (a bad
+# app name, a build error) nobody ever does, so the watcher opens it instead.
+(
+  while kill -0 "$SIMPID" 2>/dev/null; do sleep 0.5; done
+  # <> never blocks, so this cannot be left behind either.
+  [ -p "$FIFO" ] && sleep 1 <> "$FIFO"
+  rm -f "$FIFO"
+) &
+WATCHPID=$!
 # Hold the FIFO open for writing so the simulator's reader never sees EOF.
 exec 3>"$FIFO"
-sleep "$SETTLE"
+if ! kill -0 "$SIMPID" 2>/dev/null; then
+  echo "the simulator did not start; log tail:" >&2
+  tail -5 "$LOG" >&2
+  exit 1
+fi
+# Background + wait: bash runs a trap only after a foreground sleep has ended.
+sleep "$SETTLE" &
+wait $!
 for line in "$@"; do
   echo "$line" >&3
   sleep 2
@@ -58,8 +93,4 @@ else
   tail -5 "$LOG" >&2
   rc=1
 fi
-exec 3>&-
-kill "$SIMPID" 2>/dev/null; sleep 0.5; pkill -P "$SIMPID" 2>/dev/null
-kill "$XPID" 2>/dev/null
-rm -f "$FIFO"
 exit $rc
